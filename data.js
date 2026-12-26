@@ -1,0 +1,231 @@
+import { neon } from '@neondatabase/serverless';
+import { randomUUID } from 'node:crypto';
+
+const connectionString=process.env.STORAGE_URL||process.env.DATABASE_URL||process.env.POSTGRES_URL;
+if(!connectionString) throw new Error('No se encontró la conexión de Neon.');
+const sql=neon(connectionString);
+const num=v=>Number(v??0);
+
+function dateOnly(value){
+  if(!value) return '';
+  if(value instanceof Date && !Number.isNaN(value.getTime())){
+    const y=value.getFullYear();
+    const m=String(value.getMonth()+1).padStart(2,'0');
+    const d=String(value.getDate()).padStart(2,'0');
+    return `${y}-${m}-${d}`;
+  }
+
+  const raw=String(value).trim();
+  const iso=raw.match(/^(\d{4}-\d{2}-\d{2})/);
+  if(iso) return iso[1];
+
+  const parsed=new Date(value);
+  if(!Number.isNaN(parsed.getTime())){
+    const y=parsed.getFullYear();
+    const m=String(parsed.getMonth()+1).padStart(2,'0');
+    const d=String(parsed.getDate()).padStart(2,'0');
+    return `${y}-${m}-${d}`;
+  }
+
+  return '';
+}
+
+async function getData(){
+  const [clients,products,providers,orders,orderItems,sales,saleItems,payments]=await Promise.all([
+    sql`SELECT id,name,phone,route FROM clients ORDER BY name`,
+    sql`SELECT id,code,name,sale_price,active FROM products WHERE active=TRUE ORDER BY name`,
+    sql`SELECT id,name,phone FROM providers ORDER BY name`,
+    sql`SELECT id,order_date,provider_id,provider_name,notes,total FROM orders ORDER BY order_date DESC,id DESC`,
+    sql`SELECT id,order_id,product_id,product_name,quantity_kg,unit_cost,subtotal FROM order_items ORDER BY id`,
+    sql`SELECT id,sale_date,client_id,client_name,payment_status,total,paid_amount,pending_amount,notes FROM sales ORDER BY sale_date DESC,id DESC`,
+    sql`SELECT id,sale_id,product_id,product_name,quantity,unit_price,subtotal FROM sale_items ORDER BY id`,
+    sql`SELECT id,client_id,sale_id,payment_date,amount,notes FROM payments ORDER BY payment_date DESC,id DESC`
+  ]);
+
+  const oi=new Map(),si=new Map();
+  orderItems.forEach(i=>{const k=Number(i.order_id);if(!oi.has(k))oi.set(k,[]);oi.get(k).push({id:Number(i.id),productId:i.product_id?Number(i.product_id):null,product:i.product_name,qty:num(i.quantity_kg),cost:num(i.unit_cost),subtotal:num(i.subtotal)})});
+  saleItems.forEach(i=>{const k=Number(i.sale_id);if(!si.has(k))si.set(k,[]);si.get(k).push({id:Number(i.id),productId:i.product_id?Number(i.product_id):null,product:i.product_name,qty:num(i.quantity),price:num(i.unit_price),subtotal:num(i.subtotal)})});
+
+  return {
+    ok:true,
+    clients:clients.map(c=>({id:Number(c.id),name:c.name,phone:c.phone||'',route:c.route||''})),
+    products:products.map(p=>({id:Number(p.id),code:Number(p.code),name:p.name,price:num(p.sale_price)})),
+    providers:providers.map(p=>({id:Number(p.id),name:p.name,phone:p.phone||''})),
+    orders:orders.map(o=>({id:Number(o.id),date:dateOnly(o.order_date),providerId:o.provider_id?Number(o.provider_id):null,provider:o.provider_name||'Sin proveedor',notes:o.notes||'',total:num(o.total),items:oi.get(Number(o.id))||[]})),
+    sales:sales.map(s=>({id:Number(s.id),date:dateOnly(s.sale_date),clientId:s.client_id?Number(s.client_id):null,client:s.client_name,concept:s.client_name,paymentStatus:s.payment_status,amount:num(s.total),paidAmount:num(s.paid_amount),pendingAmount:num(s.pending_amount),note:s.notes||'',items:si.get(Number(s.id))||[]})),
+    payments:payments.map(p=>({id:Number(p.id),clientId:p.client_id?Number(p.client_id):null,saleId:p.sale_id?Number(p.sale_id):null,date:dateOnly(p.payment_date),amount:num(p.amount),note:p.notes||''}))
+  };
+}
+
+async function findProductId(name){const r=await sql`SELECT id FROM products WHERE lower(name)=lower(${name}) LIMIT 1`;return r[0]?Number(r[0].id):null}
+async function findProvider(name){const r=await sql`SELECT id FROM providers WHERE lower(name)=lower(${name}) LIMIT 1`;return r[0]?Number(r[0].id):null}
+async function ensureClient(name,route=''){
+  let r=await sql`SELECT id FROM clients WHERE lower(name)=lower(${name}) LIMIT 1`;
+  if(r[0]) return Number(r[0].id);
+  const valid=['monday','tuesday'].includes(route)?route:null;
+  r=await sql`INSERT INTO clients(name,route) VALUES(${name},${valid}) RETURNING id`;
+  return Number(r[0].id);
+}
+
+function validateVisitRequest(b){
+  const id=String(b.requestId||'');
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))throw new Error('Identificador del movimiento inválido.');
+  const clientId=b.clientId==null||b.clientId===''?null:Number(b.clientId);
+  if(clientId!==null&&(!Number.isSafeInteger(clientId)||clientId<1))throw new Error('Cliente inválido.');
+  const date=String(b.date||'');
+  const parsedDate=new Date(date+'T12:00:00Z');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==date)throw new Error('Fecha inválida.');
+  if(b.received==null||String(b.received).trim()==='')throw new Error('Escribe el monto recibido, incluso si es 0.');
+  const received=Number(b.received);
+  if(!Number.isFinite(received)||received<0||received>999999999999.99||Math.abs(received*100-Math.round(received*100))>0.0001)throw new Error('Monto recibido inválido.');
+  if(!Array.isArray(b.items)||b.items.length>200)throw new Error('Lista de productos inválida.');
+  const items=b.items.map(i=>{
+    const product=String(i?.product||'').trim(),qty=Number(i?.qty),price=Number(i?.price);
+    if(!product||!Number.isFinite(qty)||qty<=0||qty>999999999.999||Math.abs(qty*1000-Math.round(qty*1000))>0.0001||
+      i?.price==null||String(i.price).trim()===''||!Number.isFinite(price)||price<0||price>9999999999.99||Math.abs(price*100-Math.round(price*100))>0.0001)throw new Error('Revisa la cantidad y el precio de los productos.');
+    return {product,qty,price};
+  });
+  if(!items.length&&received===0)throw new Error('Agrega mercancía o escribe un monto recibido.');
+  return {id,clientId,date,received,items,name:String(b.client||b.newClientName||'').trim(),route:String(b.newClientRoute||''),note:String(b.note||'')};
+}
+async function registerVisit(v,capOverpay=false){
+  // Una sola llamada SQL: PostgreSQL confirma o revierte todas las operaciones juntas.
+  const rows=await sql`SELECT memo_register_visit(
+    ${v.id}::uuid,${v.clientId}::bigint,${v.name}::text,${v.route}::text,
+    ${v.date}::date,${v.received}::numeric,${JSON.stringify(v.items)}::jsonb,
+    ${v.note}::text,${capOverpay}::boolean
+  ) AS result`;
+  const result=rows[0]?.result;
+  if(!result)throw new Error('No se pudo confirmar el movimiento.');
+  return typeof result==='string'?JSON.parse(result):result;
+}
+
+export default async function handler(req,res){
+  try{
+    if(req.method==='GET'){res.setHeader('Cache-Control','no-store');return res.status(200).json(await getData())}
+    if(req.method!=='POST') return res.status(405).json({ok:false,error:'Método no permitido'});
+    const b=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
+    const a=b.action;
+
+    if(a==='createClient'){
+      const name=String(b.name||'').trim(); if(!name) throw new Error('El nombre es obligatorio.');
+      const route=['monday','tuesday'].includes(b.route)?b.route:null;
+      const e=await sql`SELECT id FROM clients WHERE lower(name)=lower(${name}) LIMIT 1`;
+      if(e[0]) throw new Error('Ese cliente ya está registrado.');
+      const r=await sql`INSERT INTO clients(name,phone,route) VALUES(${name},${String(b.phone||'')},${route}) RETURNING id`;
+      return res.status(200).json({ok:true,id:Number(r[0].id)});
+    }
+    if(a==='updateClient'){await sql`UPDATE clients SET phone=${String(b.phone||'')},updated_at=NOW() WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
+    if(a==='updateClientRoute'){const route=['monday','tuesday'].includes(b.route)?b.route:null;await sql`UPDATE clients SET route=${route},updated_at=NOW() WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
+    if(a==='updateClientProfile'){
+      const id=Number(b.id),name=String(b.name||'').trim(),phone=String(b.phone||''),route=['monday','tuesday'].includes(b.route)?b.route:null;
+      if(!id||!name) throw new Error('Datos de cliente inválidos.');
+      const old=await sql`SELECT name FROM clients WHERE id=${id} LIMIT 1`;
+      if(!old[0]) throw new Error('Cliente no encontrado.');
+      const duplicate=await sql`SELECT id FROM clients WHERE lower(name)=lower(${name}) AND id<>${id} LIMIT 1`;
+      if(duplicate[0]) throw new Error('Ya existe otro cliente con ese nombre.');
+      await sql`UPDATE clients SET name=${name},phone=${phone},route=${route},updated_at=NOW() WHERE id=${id}`;
+      await sql`UPDATE sales SET client_name=${name},updated_at=NOW() WHERE client_id=${id}`;
+      return res.status(200).json({ok:true});
+    }
+    if(a==='deleteClient'){await sql`DELETE FROM clients WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
+
+    if(a==='createProduct'){
+      const name=String(b.name||'').trim(),price=num(b.price);
+      if(!name || !Number.isFinite(price) || price<0) throw new Error('Escribe un nombre y un precio válido.');
+      const r=await sql`INSERT INTO products(name,sale_price,active) VALUES(${name},${price},TRUE) ON CONFLICT(name) DO UPDATE SET sale_price=EXCLUDED.sale_price,active=TRUE,updated_at=NOW() RETURNING id,code`;
+      return res.status(200).json({ok:true,id:Number(r[0].id),code:Number(r[0].code)});
+    }
+    if(a==='updateProduct'){await sql`UPDATE products SET sale_price=${num(b.price)},updated_at=NOW() WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
+    if(a==='deleteProduct'){await sql`UPDATE products SET active=FALSE,updated_at=NOW() WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
+    if(a==='createProvider'){const r=await sql`INSERT INTO providers(name,phone) VALUES(${String(b.name||'')},${String(b.phone||'')}) RETURNING id`;return res.status(200).json({ok:true,id:Number(r[0].id)})}
+
+    if(a==='createOrder'){
+      const items=Array.isArray(b.items)?b.items:[];const total=items.reduce((s,i)=>s+num(i.qty)*num(i.cost),0);const provider=String(b.provider||'Sin proveedor');const providerId=await findProvider(provider);
+      const r=await sql`INSERT INTO orders(order_date,provider_id,provider_name,notes,total) VALUES(${String(b.date||'')},${providerId},${provider},${String(b.notes||'')},${total}) RETURNING id`;
+      const id=Number(r[0].id);
+      for(const i of items){const productId=await findProductId(i.product);await sql`INSERT INTO order_items(order_id,product_id,product_name,quantity_kg,unit_cost,subtotal) VALUES(${id},${productId},${String(i.product)},${num(i.qty)},${num(i.cost)},${num(i.qty)*num(i.cost)})`}
+      return res.status(200).json({ok:true,id});
+    }
+    if(a==='updateOrder'){
+      const id=Number(b.id),items=Array.isArray(b.items)?b.items:[];
+      if(!id) throw new Error('Pedido inválido.');
+      if(!items.length) throw new Error('El pedido debe tener productos.');
+      const provider=String(b.provider||'Sin proveedor');
+      const providerId=await findProvider(provider);
+      const total=items.reduce((s,i)=>s+num(i.qty)*num(i.cost),0);
+      await sql`UPDATE orders SET order_date=${String(b.date||'')},provider_id=${providerId},provider_name=${provider},notes=${String(b.notes||'')},total=${total},updated_at=NOW() WHERE id=${id}`;
+      await sql`DELETE FROM order_items WHERE order_id=${id}`;
+      for(const i of items){
+        const productId=await findProductId(i.product);
+        await sql`INSERT INTO order_items(order_id,product_id,product_name,quantity_kg,unit_cost,subtotal) VALUES(${id},${productId},${String(i.product)},${num(i.qty)},${num(i.cost)},${num(i.qty)*num(i.cost)})`;
+      }
+      return res.status(200).json({ok:true});
+    }
+    if(a==='updateSaleDate'){
+      const id=Number(b.id),date=String(b.date||'');
+      if(!id||!date) throw new Error('Fecha inválida.');
+      await sql`UPDATE sales SET sale_date=${date},updated_at=NOW() WHERE id=${id}`;
+      return res.status(200).json({ok:true});
+    }
+    if(a==='updateSaleAmount'){
+      const id=Number(b.id);
+      const rawAmount=Number(b.amount);
+      if(!id||!Number.isFinite(rawAmount)||rawAmount<0) throw new Error('Monto inválido.');
+
+      const sale=await sql`SELECT paid_amount FROM sales WHERE id=${id} LIMIT 1`;
+      if(!sale[0]) throw new Error('Crédito no encontrado.');
+
+      const total=Math.round(rawAmount*100)/100;
+      const paid=Math.round(num(sale[0].paid_amount)*100)/100;
+      if(total<paid) throw new Error(`El total no puede ser menor a lo que ya se pagó: $${paid.toFixed(2)}.`);
+
+      const pending=Math.max(0,Math.round((total-paid)*100)/100);
+      const status=pending<=0?'paid':paid>0?'partial':'pending';
+      await sql`UPDATE sales SET total=${total},pending_amount=${pending},payment_status=${status},updated_at=NOW() WHERE id=${id}`;
+      return res.status(200).json({ok:true,total,paidAmount:paid,pendingAmount:pending});
+    }
+
+    if(a==='deleteOrder'){await sql`DELETE FROM orders WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
+
+    if(a==='createVisit'){
+      let visit;
+      try{visit=validateVisitRequest(b)}catch(e){return res.status(400).json({ok:false,rejected:true,error:e.message})}
+      try{
+        return res.status(200).json(await registerVisit(visit));
+      }catch(e){
+        // Una excepción de validación de la función revierte la transacción.
+        if(e.code==='P0001')return res.status(400).json({ok:false,rejected:true,error:e.message});
+        throw e;
+      }
+    }
+
+    if(a==='createSale'){
+      const items=Array.isArray(b.items)?b.items:[];let clientId=b.clientId?Number(b.clientId):null;const client=String(b.client||b.newClientName||'').trim();
+      if(!clientId) clientId=await ensureClient(client,String(b.newClientRoute||''));
+      const total=items.reduce((s,i)=>s+num(i.qty)*num(i.price),0);
+      let status=['paid','partial','pending'].includes(b.paymentStatus)?b.paymentStatus:'paid',paid=num(b.paidAmount);
+      if(status==='paid')paid=total;if(status==='pending')paid=0;paid=Math.max(0,Math.min(total,paid));status=paid>=total?'paid':paid>0?'partial':'pending';const pending=Math.max(0,total-paid);
+      const r=await sql`INSERT INTO sales(sale_date,client_id,client_name,payment_status,total,paid_amount,pending_amount,notes) VALUES(${String(b.date||'')},${clientId},${client},${status},${total},${paid},${pending},${String(b.note||'')}) RETURNING id`;
+      const id=Number(r[0].id);
+      for(const i of items){const productId=await findProductId(i.product);await sql`INSERT INTO sale_items(sale_id,product_id,product_name,quantity,unit_price,subtotal) VALUES(${id},${productId},${String(i.product)},${num(i.qty)},${num(i.price)},${num(i.qty)*num(i.price)})`}
+      return res.status(200).json({ok:true,id,clientId});
+    }
+
+    if(a==='createPayment'){
+      // Conserva el flujo del administrador y su tope al saldo, pero utiliza
+      // la misma operación atómica para evitar competir con los abonos de ruta.
+      let visit;
+      try{
+        visit=validateVisitRequest({requestId:randomUUID(),clientId:b.clientId,
+          date:b.date||new Date().toISOString().slice(0,10),received:b.amount,
+          items:[],note:b.note||''});
+        if(!visit.clientId||visit.received<=0)throw new Error('Selecciona un cliente y un monto de abono válido.');
+      }catch(e){return res.status(400).json({ok:false,rejected:true,error:e.message})}
+      try{return res.status(200).json(await registerVisit(visit,true))}
+      catch(e){if(e.code==='P0001')return res.status(400).json({ok:false,rejected:true,error:e.message});throw e;}
+    }
+
+    return res.status(400).json({ok:false,error:'Acción no reconocida.'});
+  }catch(e){console.error(e);return res.status(500).json({ok:false,error:e.message||'Error interno'})}
+}
