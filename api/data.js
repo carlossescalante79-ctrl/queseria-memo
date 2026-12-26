@@ -50,7 +50,7 @@ async function getData(){
     sql`SELECT id,name,phone FROM providers ORDER BY name`,
     sql`SELECT id,order_date,provider_id,provider_name,notes,total FROM orders ORDER BY order_date DESC,id DESC`,
     sql`SELECT i.id,i.order_id,i.product_id,i.product_name,i.quantity_kg,i.unit_cost,i.subtotal,p.name AS catalog_name FROM order_items i LEFT JOIN products p ON p.id=i.product_id ORDER BY i.id`,
-    sql`SELECT id,sale_date,client_id,client_name,payment_status,total,paid_amount,pending_amount,notes FROM sales ORDER BY sale_date DESC,id DESC`,
+    sql`SELECT s.id,s.sale_date,s.client_id,s.client_name,s.payment_status,s.total,s.paid_amount,s.pending_amount,s.notes,COALESCE((to_jsonb(s)->>'is_opening_balance')::boolean,FALSE) AS is_opening_balance FROM sales s ORDER BY s.sale_date DESC,s.id DESC`,
     sql`SELECT i.id,i.sale_id,i.product_id,i.product_name,i.quantity,i.unit_price,i.subtotal,p.name AS catalog_name FROM sale_items i LEFT JOIN products p ON p.id=i.product_id ORDER BY i.id`,
     sql`SELECT id,client_id,sale_id,payment_date,amount,notes FROM payments ORDER BY payment_date DESC,id DESC`,
     getProviderPricing()
@@ -67,7 +67,7 @@ async function getData(){
     products:products.map(p=>({id:Number(p.id),code:Number(p.code),name:p.name,price:num(p.sale_price)})),
     providers:providers.map(p=>({id:Number(p.id),name:p.name,phone:p.phone||''})),
     orders:orders.map(o=>({id:Number(o.id),date:dateOnly(o.order_date),providerId:o.provider_id?Number(o.provider_id):null,provider:o.provider_name||'Sin proveedor',notes:o.notes||'',total:num(o.total),items:oi.get(Number(o.id))||[]})),
-    sales:sales.map(s=>({id:Number(s.id),date:dateOnly(s.sale_date),clientId:s.client_id?Number(s.client_id):null,client:s.client_name,concept:s.client_name,paymentStatus:s.payment_status,amount:num(s.total),paidAmount:num(s.paid_amount),pendingAmount:num(s.pending_amount),note:s.notes||'',items:si.get(Number(s.id))||[]})),
+    sales:sales.map(s=>({id:Number(s.id),date:dateOnly(s.sale_date),clientId:s.client_id?Number(s.client_id):null,client:s.client_name,concept:s.client_name,paymentStatus:s.payment_status,openingBalance:s.is_opening_balance===true,amount:num(s.total),paidAmount:num(s.paid_amount),pendingAmount:num(s.pending_amount),note:s.notes||'',items:si.get(Number(s.id))||[]})),
     payments:payments.map(p=>({id:Number(p.id),clientId:p.client_id?Number(p.client_id):null,saleId:p.sale_id?Number(p.sale_id):null,date:dateOnly(p.payment_date),amount:num(p.amount),note:p.notes||''}))
   };
 }
@@ -396,6 +396,31 @@ export default async function handler(req,res){
       const id=Number(r[0].id);
       for(const i of items){const productId=await findProductId(i.product);await sql`INSERT INTO sale_items(sale_id,product_id,product_name,quantity,unit_price,subtotal) VALUES(${id},${productId},${String(i.product)},${num(i.qty)},${num(i.price)},${num(i.qty)*num(i.price)})`}
       return res.status(200).json({ok:true,id,clientId});
+    }
+
+    if(a==='createOpeningBalance'){
+      res.setHeader('Cache-Control','no-store');
+      const authorized=cleanupKeyMatches(b.adminKey);
+      if(authorized===null)return res.status(503).json({ok:false,rejected:true,error:'Falta configurar MEMO_ADMIN_KEY en Vercel.'});
+      if(!authorized)return res.status(403).json({ok:false,rejected:true,error:'Clave de administrador incorrecta.'});
+      const requestId=String(b.requestId||''),clientId=Number(b.clientId),date=String(b.date||'');
+      const amount=Number(b.amount),note=typeof b.note==='string'?b.note.trim():'';
+      const parsed=new Date(date+'T12:00:00Z');
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)||
+        !Number.isSafeInteger(clientId)||clientId<1||!/^\d{4}-\d{2}-\d{2}$/.test(date)||
+        Number.isNaN(parsed.getTime())||parsed.toISOString().slice(0,10)!==date||
+        b.amount==null||String(b.amount).trim()===''||!Number.isFinite(amount)||amount<=0||amount>999999999999.99||
+        Math.abs(amount*100-Math.round(amount*100))>0.0001||note.length>1000)
+        return res.status(400).json({ok:false,rejected:true,error:'Selecciona un cliente, fecha y monto válido (máximo dos decimales).'});
+      try{
+        const rows=await sql`SELECT memo_register_opening_balance(${requestId}::uuid,${clientId}::bigint,${date}::date,${amount}::numeric,${note}::text) AS result`;
+        if(!rows[0]?.result)throw Error('No se pudo confirmar el saldo inicial.');
+        return res.status(200).json(typeof rows[0].result==='string'?JSON.parse(rows[0].result):rows[0].result);
+      }catch(e){
+        if(e.code==='P0001')return res.status(400).json({ok:false,rejected:true,error:e.message});
+        if(e.code==='42883'||e.code==='42703'||e.code==='42P01')return res.status(503).json({ok:false,rejected:true,error:'Ejecuta primero saldo-inicial.sql en Neon.'});
+        throw e;
+      }
     }
 
     if(a==='createPayment'){
