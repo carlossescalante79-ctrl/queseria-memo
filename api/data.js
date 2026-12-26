@@ -30,8 +30,21 @@ function dateOnly(value){
   return '';
 }
 
+async function getProviderPricing(){
+  try{
+    const prices=await sql`SELECT pp.provider_id,pp.product_id,pp.unit_cost
+      FROM memo_provider_prices pp JOIN products p ON p.id=pp.product_id WHERE p.active=TRUE`;
+    return {providerPricingReady:true,providerPrices:prices.map(p=>({
+      providerId:Number(p.provider_id),productId:Number(p.product_id),cost:num(p.unit_cost)
+    }))};
+  }catch(e){
+    // La migración pendiente no debe impedir cargar clientes, productos o ventas.
+    if(e.code==='42P01')return {providerPricingReady:false,providerPrices:[]};
+    throw e;
+  }
+}
 async function getData(){
-  const [clients,products,providers,orders,orderItems,sales,saleItems,payments]=await Promise.all([
+  const [clients,products,providers,orders,orderItems,sales,saleItems,payments,providerPricing]=await Promise.all([
     sql`SELECT id,name,phone,route FROM clients ORDER BY name`,
     sql`SELECT id,code,name,sale_price,active FROM products WHERE active=TRUE ORDER BY name`,
     sql`SELECT id,name,phone FROM providers ORDER BY name`,
@@ -39,7 +52,8 @@ async function getData(){
     sql`SELECT i.id,i.order_id,i.product_id,i.product_name,i.quantity_kg,i.unit_cost,i.subtotal,p.name AS catalog_name FROM order_items i LEFT JOIN products p ON p.id=i.product_id ORDER BY i.id`,
     sql`SELECT id,sale_date,client_id,client_name,payment_status,total,paid_amount,pending_amount,notes FROM sales ORDER BY sale_date DESC,id DESC`,
     sql`SELECT i.id,i.sale_id,i.product_id,i.product_name,i.quantity,i.unit_price,i.subtotal,p.name AS catalog_name FROM sale_items i LEFT JOIN products p ON p.id=i.product_id ORDER BY i.id`,
-    sql`SELECT id,client_id,sale_id,payment_date,amount,notes FROM payments ORDER BY payment_date DESC,id DESC`
+    sql`SELECT id,client_id,sale_id,payment_date,amount,notes FROM payments ORDER BY payment_date DESC,id DESC`,
+    getProviderPricing()
   ]);
 
   const oi=new Map(),si=new Map();
@@ -48,6 +62,7 @@ async function getData(){
 
   return {
     ok:true,
+    ...providerPricing,
     clients:clients.map(c=>({id:Number(c.id),name:c.name,phone:c.phone||'',route:c.route||''})),
     products:products.map(p=>({id:Number(p.id),code:Number(p.code),name:p.name,price:num(p.sale_price)})),
     providers:providers.map(p=>({id:Number(p.id),name:p.name,phone:p.phone||''})),
@@ -271,6 +286,44 @@ export default async function handler(req,res){
       ]);
       if(!removed[0])return res.status(404).json({ok:false,error:'El proveedor ya no existe. Actualiza la página.'});
       return res.status(200).json({ok:true,id:Number(removed[0].id)});
+    }
+
+    if(a==='saveProviderPrices'){
+      const providerId=Number(b.providerId);
+      if(!Number.isSafeInteger(providerId)||providerId<1||!Array.isArray(b.prices)||!b.prices.length||b.prices.length>1000)
+        return res.status(400).json({ok:false,error:'Selecciona un proveedor y precios válidos.'});
+      const prices=[],seen=new Set();
+      for(const row of b.prices){
+        const productId=Number(row?.productId);
+        if(!Number.isSafeInteger(productId)||productId<1||seen.has(productId)||!row||!Object.hasOwn(row,'cost'))
+          return res.status(400).json({ok:false,error:'Producto inválido o repetido.'});
+        const cost=row.cost===null?null:Number(row.cost);
+        if(cost!==null&&(String(row.cost).trim()===''||!Number.isFinite(cost)||cost<0||cost>9999999999.99||Math.abs(cost*100-Math.round(cost*100))>0.0001))
+          return res.status(400).json({ok:false,error:'Escribe costos no negativos de máximo dos decimales.'});
+        seen.add(productId);prices.push({product_id:productId,unit_cost:cost});
+      }
+      try{
+        const rows=await sql`WITH incoming AS (
+          SELECT * FROM jsonb_to_recordset(${JSON.stringify(prices)}::jsonb) AS x(product_id BIGINT,unit_cost NUMERIC)
+        ), valid AS (
+          SELECT p.id FROM providers p WHERE p.id=${providerId}
+            AND NOT EXISTS(SELECT 1 FROM incoming i LEFT JOIN products pr ON pr.id=i.product_id AND pr.active=TRUE WHERE pr.id IS NULL)
+        ), removed AS (
+          DELETE FROM memo_provider_prices pp USING incoming i,valid v
+          WHERE pp.provider_id=v.id AND pp.product_id=i.product_id AND i.unit_cost IS NULL RETURNING pp.product_id
+        ), saved AS (
+          INSERT INTO memo_provider_prices(provider_id,product_id,unit_cost)
+          SELECT v.id,i.product_id,i.unit_cost FROM incoming i CROSS JOIN valid v WHERE i.unit_cost IS NOT NULL
+          ON CONFLICT(provider_id,product_id) DO UPDATE SET unit_cost=EXCLUDED.unit_cost,updated_at=NOW()
+          RETURNING product_id
+        )
+        SELECT EXISTS(SELECT 1 FROM valid) AS ok,(SELECT COUNT(*) FROM saved)+(SELECT COUNT(*) FROM removed) AS changed`;
+        if(!rows[0]?.ok)return res.status(409).json({ok:false,error:'El proveedor o un producto ya no está disponible. Actualiza la página.'});
+        return res.status(200).json({ok:true,changed:Number(rows[0].changed)});
+      }catch(e){
+        if(e.code==='42P01')return res.status(503).json({ok:false,error:'Primero ejecuta precios-proveedor.sql en Neon.'});
+        throw e;
+      }
     }
 
     if(a==='createOrder'){
