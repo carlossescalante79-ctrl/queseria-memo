@@ -1,5 +1,5 @@
 import { neon } from '@neondatabase/serverless';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash, timingSafeEqual } from 'node:crypto';
 
 const connectionString=process.env.STORAGE_URL||process.env.DATABASE_URL||process.env.POSTGRES_URL;
 if(!connectionString) throw new Error('No se encontró la conexión de Neon.');
@@ -100,12 +100,59 @@ async function registerVisit(v,capOverpay=false){
   return typeof result==='string'?JSON.parse(result):result;
 }
 
+function cleanupKeyMatches(input){
+  const secret=process.env.MEMO_ADMIN_KEY||'';
+  if(secret.length<12)return null;
+  if(typeof input!=='string'||input.length>1024)return false;
+  const digest=value=>createHash('sha256').update(value,'utf8').digest();
+  return timingSafeEqual(digest(input),digest(secret));
+}
+function validateCleanupRequest(b){
+  const id=String(b.requestId||'');
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))throw Error('Identificador inválido.');
+  const scope=String(b.scope||'');
+  if(!['sale','client','all'].includes(scope))throw Error('Tipo de limpieza inválido.');
+  const parseId=v=>{if(v==null||v==='')return null;const n=Number(v);if(!Number.isSafeInteger(n)||n<1)throw Error('Identificador inválido.');return n;};
+  const clientId=parseId(b.clientId),saleId=parseId(b.saleId);
+  if(scope==='sale'&&saleId===null||scope==='client'&&(clientId===null||saleId!==null)||scope==='all'&&(clientId!==null||saleId!==null))throw Error('Selecciona qué créditos eliminar.');
+  const required=scope==='all'?'REINICIAR COBRANZA':'ELIMINAR';
+  if(b.confirmation!==required)throw Error('Escribe la confirmación indicada.');
+  if(!Array.isArray(b.snapshot)||!b.snapshot.length)throw Error('No hay créditos seleccionados.');
+  const snapshot=b.snapshot.map(x=>{
+    const id=parseId(x?.id);
+    const pending=Number(x?.pending),paid=Number(x?.paid),total=Number(x?.total),date=String(x?.date||'');
+    if(id==null||!Number.isFinite(pending)||pending<=0||!Number.isFinite(paid)||paid<0||
+      !Number.isFinite(total)||total<0||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('La lista de saldos es inválida. Actualiza la página.');
+    return {id,pending,paid,total,date};
+  }).sort((a,b)=>a.id-b.id);
+  if(new Set(snapshot.map(x=>x.id)).size!==snapshot.length)throw Error('Hay créditos repetidos.');
+  return {id,scope,clientId,saleId,snapshot};
+}
+
 export default async function handler(req,res){
   try{
     if(req.method==='GET'){res.setHeader('Cache-Control','no-store');return res.status(200).json(await getData())}
     if(req.method!=='POST') return res.status(405).json({ok:false,error:'Método no permitido'});
     const b=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     const a=b.action;
+
+    if(a==='cleanupCredits'){
+      res.setHeader('Cache-Control','no-store');
+      const authorized=cleanupKeyMatches(b.adminKey);
+      if(authorized===null)return res.status(503).json({ok:false,rejected:true,error:'Falta configurar MEMO_ADMIN_KEY en Vercel (mínimo 12 caracteres) y desplegar de nuevo.'});
+      if(!authorized)return res.status(403).json({ok:false,rejected:true,error:'Clave de limpieza incorrecta.'});
+      let v;
+      try{v=validateCleanupRequest(b)}catch(e){return res.status(400).json({ok:false,rejected:true,error:e.message})}
+      try{
+        const rows=await sql`SELECT memo_cleanup_credits(${v.id}::uuid,${v.scope}::text,${v.clientId}::bigint,${v.saleId}::bigint,${JSON.stringify(v.snapshot)}::jsonb) AS result`;
+        const result=rows[0]?.result;
+        if(!result)throw Error('No se pudo confirmar la limpieza.');
+        return res.status(200).json(typeof result==='string'?JSON.parse(result):result);
+      }catch(e){
+        if(e.code==='P0001')return res.status(409).json({ok:false,rejected:true,error:e.message});
+        throw e;
+      }
+    }
 
     if(a==='createClient'){
       const name=String(b.name||'').trim(); if(!name) throw new Error('El nombre es obligatorio.');
