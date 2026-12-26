@@ -1628,6 +1628,7 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
             <h2 style="margin:0">Cobranza</h2>
             <p style="margin:5px 0 0;color:var(--muted);font-size:13px">Saldos pendientes y abonos de clientes.</p>
           </div>
+          <button class="btn green" type="button" onclick="openOpeningBalance()">+ Registrar saldo inicial</button>
         </div>
 
         <div class="report-kpis">
@@ -2078,12 +2079,37 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
   </div>
 </div>
 
+<dialog id="openingBalanceDialog" class="cleanup-dialog" aria-labelledby="openingBalanceTitle" oncancel="if(openingBalanceSaving)event.preventDefault()" onclose="document.getElementById('openingAdminKey').value=''">
+  <h2 id="openingBalanceTitle">Registrar saldo inicial</h2>
+  <p>Carga un adeudo anterior. No genera una venta ni registra mercancía o un pago recibido.</p>
+  <label for="openingClientSelect">Cliente</label>
+  <select id="openingClientSelect" onchange="updateOpeningPreview()"></select>
+  <label for="openingAmount">Monto del adeudo anterior</label>
+  <input id="openingAmount" type="number" min="0.01" max="999999999999.99" step="0.01" inputmode="decimal" placeholder="0.00" oninput="updateOpeningPreview()">
+  <label for="openingDate">Fecha del adeudo o del saldo inicial</label>
+  <input id="openingDate" type="date">
+  <label for="openingNote">Nota (opcional)</label>
+  <input id="openingNote" maxlength="1000" placeholder="Ej. Saldo de la libreta anterior">
+  <div class="cleanup-summary">
+    <div><span>Saldo ya registrado</span><strong id="openingCurrentBalance">$0.00</strong></div>
+    <div><span>Saldo a agregar</span><strong id="openingAddedBalance">$0.00</strong></div>
+    <div class="cleanup-balance"><span>Nuevo saldo estimado</span><strong id="openingNewBalance">$0.00</strong></div>
+  </div>
+  <label for="openingAdminKey">Clave privada de administrador</label>
+  <input id="openingAdminKey" type="password" autocomplete="off" placeholder="La misma clave de limpieza">
+  <div id="openingBalanceError" class="cleanup-error" role="alert"></div>
+  <div class="form-actions">
+    <button type="button" class="btn light" id="openingCloseBtn" onclick="closeOpeningBalance()">Cerrar</button>
+    <button type="button" class="btn green" id="openingSaveBtn" onclick="saveOpeningBalance()">Guardar saldo</button>
+  </div>
+</dialog>
+
 <dialog id="creditCleanupDialog" class="cleanup-dialog" aria-labelledby="cleanupTitle" oncancel="if(cleanupBusy){event.preventDefault()}else{document.getElementById('cleanupAdminKey').value='';cleanupDraft=null}">
   <h2 id="cleanupTitle">Eliminar créditos de prueba</h2>
   <p id="cleanupIntro"></p>
   <div class="cleanup-summary">
-    <div><span>Ventas a eliminar</span><strong id="cleanupCount">0</strong></div>
-    <div><span>Total de esas ventas</span><strong id="cleanupSalesTotal">$0.00</strong></div>
+    <div><span>Registros a eliminar</span><strong id="cleanupCount">0</strong></div>
+    <div><span>Importe de esos registros</span><strong id="cleanupSalesTotal">$0.00</strong></div>
     <div><span id="cleanupPaidLabel">Pagos asociados a esas ventas</span><strong id="cleanupPaidTotal">$0.00</strong></div>
     <div class="cleanup-balance"><span>Saldo que se quitará</span><strong id="cleanupBalance">$0.00</strong></div>
     <div id="cleanupDayPaymentsRow" hidden><span>Abonos a eliminar</span><strong id="cleanupDayPayments">0</strong></div>
@@ -2306,6 +2332,7 @@ function chooseAppMode(mode){
   }
 }
 function changeAppMode(){
+  document.getElementById('openingAdminKey').value='';
   sessionStorage.removeItem('queseriaViewMode');
   document.body.classList.remove('padrino-mode','admin-mode');
   document.getElementById('roleGate')?.classList.remove('hidden');
@@ -3517,11 +3544,13 @@ async function saveSale(){
     await refreshData('Venta guardada');
   }catch(e){alert(e.message)}
 }
+function isOpeningBalance(s){return s?.openingBalance===true;}
+function actualSales(){return (db.sales||[]).filter(s=>!isOpeningBalance(s));}
 function renderSales(){
   renderSaleProductOptions();
   if(!saleDate.value)saleDate.value=new Date().toISOString().slice(0,10);
   const date=saleDate.value;
-  const list=db.sales.filter(s=>s.date===date);
+  const list=actualSales().filter(s=>s.date===date);
 
   salesCards.innerHTML=list.map(s=>{
     const items=Array.isArray(s.items)&&s.items.length
@@ -3566,7 +3595,7 @@ function toggleMonthlyBreakdown(id,btn){
 function renderMonthly(){
   if(!monthPicker.value)monthPicker.value=new Date().toISOString().slice(0,7);
   const month=monthPicker.value;
-  const sales=db.sales.filter(s=>s.date.startsWith(month));
+  const sales=actualSales().filter(s=>s.date.startsWith(month));
   const orders=db.orders.filter(o=>o.date.startsWith(month));
   const salesTotal=sales.reduce((sum,s)=>sum+s.amount,0);
   const ordersTotal=orders.reduce((sum,o)=>sum+o.total,0);
@@ -3592,9 +3621,10 @@ function renderMonthly(){
 
 function showClientProfile(id){
   const c=db.clients.find(x=>x.id===id);if(!c)return;
-  const sales=db.sales.filter(s=>s.clientId===c.id || (s.client||s.concept)===c.name).sort((a,b)=>b.date.localeCompare(a.date));
+  const allMovements=clientHistorySales(c);
+  const sales=allMovements.filter(s=>!isOpeningBalance(s)).sort((a,b)=>b.date.localeCompare(a.date));
   const total=sales.reduce((sum,s)=>sum+Number(s.amount||0),0);
-  const balance=sales.reduce((sum,s)=>sum+Number(s.pendingAmount||0),0);
+  const balance=historyMoneySum(allMovements,'pendingAmount');
   const products={};
   sales.forEach(s=>(s.items||[]).forEach(i=>{
     const name=currentProductName(i);
@@ -3630,6 +3660,93 @@ function showClientProfile(id){
 }
 function closeClientProfile(e){
   if(e.target===clientProfileModal)clientProfileModal.classList.remove('show');
+}
+
+let openingBalanceSaving=false,openingBalanceToken=null;
+const OPENING_TOKEN_KEY='memoPendingOpeningV1';
+function getOpeningToken(){
+  try{return JSON.parse(sessionStorage.getItem(OPENING_TOKEN_KEY)||'null')||openingBalanceToken;}catch(e){return openingBalanceToken;}
+}
+function putOpeningToken(token){
+  openingBalanceToken=token;
+  try{if(token)sessionStorage.setItem(OPENING_TOKEN_KEY,JSON.stringify(token));else sessionStorage.removeItem(OPENING_TOKEN_KEY);}catch(e){}
+}
+function localToday(){
+  const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function renderOpeningClients(){
+  const select=document.getElementById('openingClientSelect');
+  const current=select.value;
+  select.innerHTML='<option value="">Selecciona un cliente</option>'+db.clients.slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(c=>{
+    const route=c.route==='monday'?'Lunes':c.route==='tuesday'?'Martes':'Sin ruta';
+    return `<option value="${Number(c.id)}">${htmlSafe(c.name)} · ${route}</option>`;
+  }).join('');
+  select.value=db.clients.some(c=>String(c.id)===current)?current:'';
+  updateOpeningPreview();
+}
+function openOpeningBalance(){
+  if(!document.body.classList.contains('admin-mode'))return;
+  const date=document.getElementById('openingDate');
+  date.max=localToday();if(!date.value)date.value=date.max;
+  renderOpeningClients();
+  document.getElementById('openingBalanceError').textContent='';
+  const dialog=document.getElementById('openingBalanceDialog');
+  if(!dialog.open)dialog.showModal();
+}
+function closeOpeningBalance(){
+  if(openingBalanceSaving)return;
+  document.getElementById('openingBalanceDialog').close();
+}
+function updateOpeningPreview(){
+  const client=db.clients.find(c=>String(c.id)===document.getElementById('openingClientSelect').value);
+  const current=client?historyMoneySum(clientHistorySales(client),'pendingAmount'):0;
+  const raw=Number(document.getElementById('openingAmount').value||0);
+  const added=Number.isFinite(raw)&&raw>0?raw:0;
+  document.getElementById('openingCurrentBalance').textContent=money(current);
+  document.getElementById('openingAddedBalance').textContent=money(added);
+  document.getElementById('openingNewBalance').textContent=money(current+added);
+}
+async function saveOpeningBalance(){
+  if(openingBalanceSaving||!document.body.classList.contains('admin-mode'))return;
+  const el=id=>document.getElementById(id);
+  const error=el('openingBalanceError'),button=el('openingSaveBtn'),close=el('openingCloseBtn');
+  const clientId=Number(el('openingClientSelect').value),amount=Number(el('openingAmount').value),date=el('openingDate').value,note=el('openingNote').value.trim(),key=el('openingAdminKey').value;
+  error.textContent='';
+  if(!clientId||!db.clients.some(c=>Number(c.id)===clientId)||!date||date>localToday()||
+    !Number.isFinite(amount)||amount<=0||amount>999999999999.99||Math.abs(amount*100-Math.round(amount*100))>0.0001){
+    error.textContent='Selecciona cliente, fecha válida y monto mayor a cero (máximo dos decimales).';return;
+  }
+  if(key.length<12){error.textContent='Escribe la clave privada de administración.';return;}
+  openingBalanceSaving=true;button.disabled=true;close.disabled=true;button.textContent='Guardando…';
+  const fields=['openingClientSelect','openingAmount','openingDate','openingNote','openingAdminKey'];
+  fields.forEach(id=>el(id).disabled=true);
+  const payload={clientId,date,amount,note};
+  try{
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(payload)));
+    const signature=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+    const old=getOpeningToken();
+    if(old&&old.signature!==signature&&!confirm('No se confirmó un saldo anterior. Revisa el historial del cliente antes de registrar otro. ¿Ya lo revisaste y deseas continuar?'))return;
+    const requestId=old?.signature===signature?old.id:uuidForVisit();
+    putOpeningToken({id:requestId,signature});
+    let result;
+    try{result=await apiRequest('createOpeningBalance',{...payload,requestId,adminKey:key});}
+    catch(e){
+      if(e.rejected)putOpeningToken(null);
+      throw e;
+    }
+    if(result.ok!==true)throw Error('No se confirmó el saldo.');
+    putOpeningToken(null);
+    el('openingAmount').value='';el('openingNote').value='';el('openingClientSelect').value='';
+    // Conservar la clave solo dentro de este diálogo para cargar varios clientes.
+    updateOpeningPreview();
+    try{await refreshData('Saldo inicial guardado · Nuevo saldo '+money(result.balance));renderOpeningClients();}
+    catch(e){error.textContent='El saldo se guardó. Actualiza la página para consultar los nuevos montos.';}
+  }catch(e){
+    error.textContent=e.rejected?e.message:'No se confirmó el resultado. Reintenta con los mismos datos para evitar duplicarlo. '+e.message;
+  }finally{
+    openingBalanceSaving=false;button.disabled=false;close.disabled=false;button.textContent='Guardar saldo';
+    fields.forEach(id=>el(id).disabled=false);
+  }
 }
 
 async function saveStandalonePayment(){
@@ -3861,12 +3978,20 @@ function renderHistoryStats(history){
 function renderHistoryMovement(m){
   if(m.type==='payment'){
     const p=m.payment;
+    const linked=(db.sales||[]).find(s=>String(s.id)===String(p.saleId));
     return `<article class="client-history-movement payment"><div class="client-history-line">
-      <div><strong>Abono</strong><small>${safeLongDate(m.date)}${p.saleId!=null?' · Venta #'+htmlSafe(p.saleId):''}</small></div>
+      <div><strong>Abono</strong><small>${safeLongDate(m.date)}${p.saleId!=null?' · '+(isOpeningBalance(linked)?'Saldo inicial #':'Venta #')+htmlSafe(p.saleId):''}</small></div>
       <span class="client-history-value">− ${money(p.amount)}</span>
     </div>${p.note?`<div class="client-history-note">${htmlSafe(p.note)}</div>`:''}</article>`;
   }
   const s=m.sale,pending=Number(s.pendingAmount||0),total=Number(s.amount||0);
+  if(isOpeningBalance(s)){
+    return `<article class="client-history-movement"><div class="client-history-line">
+      <div><strong>Saldo inicial #${htmlSafe(s.id)} · ${pending>0?'Pendiente':'Liquidado'}</strong><small>${safeLongDate(m.date)} · Adeudo anterior</small></div>
+      <span class="client-history-value">+ ${money(total)}</span></div>
+      <div class="client-history-balance"><span>Abonado: <b>${money(s.paidAmount)}</b></span><span>Pendiente: <b class="${pending>0?'pending':''}">${money(pending)}</b></span></div>
+      ${s.note?`<div class="client-history-note">${htmlSafe(s.note)}</div>`:''}</article>`;
+  }
   const status=pending>0?'Crédito pendiente':m.initialPaid<total?'Crédito liquidado':'Pagado';
   const items=(s.items||[]).map(i=>{
     const sub=i.subtotal!=null?Number(i.subtotal):Number(i.qty||0)*Number(i.price||0);
@@ -3883,7 +4008,7 @@ function renderHistoryMovement(m){
 }
 function renderHistoryMovements(history,limit){
   const movements=typeof limit==='number'?history.movements.slice(0,limit):history.movements;
-  return movements.length?`<div class="client-history-list">${movements.map(renderHistoryMovement).join('')}</div>`:'<div class="client-history-empty">Este cliente aún no tiene ventas ni abonos registrados.</div>';
+  return movements.length?`<div class="client-history-list">${movements.map(renderHistoryMovement).join('')}</div>`:'<div class="client-history-empty">Este cliente aún no tiene movimientos registrados.</div>';
 }
 function renderSelectedClientHistory(){
   const panel=document.getElementById('selectedClientHistory');
@@ -3904,8 +4029,8 @@ function openClientHistory(clientId){
   if(!dialog||!history)return;
   document.getElementById('clientHistoryDialogTitle').textContent='Historial de '+history.client.name;
   const route=history.client.route==='monday'?'Ruta del lunes':history.client.route==='tuesday'?'Ruta del martes':'Sin ruta';
-  document.getElementById('clientHistoryDialogSubtitle').textContent=route+' · '+history.sales.length+' ventas';
-  document.getElementById('clientHistoryDialogBody').innerHTML=renderHistoryStats(history)+'<div class="history-list-label">Ventas, créditos y abonos · más recientes primero</div>'+renderHistoryMovements(history);
+  document.getElementById('clientHistoryDialogSubtitle').textContent=route+' · '+history.sales.filter(s=>!isOpeningBalance(s)).length+' ventas';
+  document.getElementById('clientHistoryDialogBody').innerHTML=renderHistoryStats(history)+'<div class="history-list-label">Ventas, saldos iniciales y abonos · más recientes primero</div>'+renderHistoryMovements(history);
   if(!dialog.open)dialog.showModal();
   dialog.scrollTop=0;
 }
@@ -3958,8 +4083,8 @@ function openCreditDetail(clientId){
       {
         type:'sale',
         date:s.date,
-        label:'Venta a crédito',
-        note:'Crédito generado',
+        label:isOpeningBalance(s)?'Saldo inicial':'Venta a crédito',
+        note:isOpeningBalance(s)?(s.note||'Adeudo anterior registrado sin productos'):'Crédito generado',
         amount:Number(s.amount||0)
       }
     ];
@@ -3993,7 +4118,7 @@ function openCreditDetail(clientId){
         <div class="credit-movement-date">${safeLongDate(m.date)}</div>
         <div class="credit-movement-main">
           <strong>${m.label}</strong>
-          <small>${m.note}</small>
+          <small>${htmlSafe(m.note)}</small>
         </div>
         <div class="${m.type==='sale'?'credit-plus':'credit-minus'}">${m.type==='sale'?'+':'−'} ${money(m.amount)}</div>
       </div>`).join('');
@@ -4010,7 +4135,7 @@ function openCreditDetail(clientId){
       <div class="credit-row">
         <div class="credit-row-top">
           <div>
-            <strong>Crédito #${String(s.id).padStart(5,'0')}</strong>
+            <strong>${isOpeningBalance(s)?'Saldo inicial':'Crédito'} #${String(s.id).padStart(5,'0')}</strong>
             <div class="credit-meta">Generado el <strong style="display:inline">${safeLongDate(s.date)}</strong></div>
           </div>
           <div class="credit-money">
@@ -4019,17 +4144,17 @@ function openCreditDetail(clientId){
         </div>
 
         <div style="margin-top:10px">
-          Venta:
+          ${isOpeningBalance(s)?'Adeudo original:':'Venta:'}
           <button class="sale-amount-button" type="button" onclick="toggleSaleBreakdown(${s.id})">${money(s.amount)}</button>
           · Pagado: ${money(s.paidAmount)}
         </div>
 
         <div id="saleBreakdown_${s.id}" class="sale-breakdown">
-          <div class="sale-breakdown-head">Detalle de la venta del ${safeLongDate(s.date)}</div>
+          ${isOpeningBalance(s)?`<div class="sale-breakdown-head">Adeudo anterior del ${safeLongDate(s.date)}</div><div style="padding:12px;color:var(--muted)">Sin mercancía registrada. ${htmlSafe(s.note||'')}</div>`:`<div class="sale-breakdown-head">Detalle de la venta del ${safeLongDate(s.date)}</div>
           <div class="sale-breakdown-row" style="font-weight:900;color:var(--muted)">
             <span>Producto</span><span>Cant.</span><span>Precio</span><span>Subtotal</span>
           </div>
-          ${detailRows||'<div style="padding:12px;color:var(--muted)">No hay productos registrados en esta venta.</div>'}
+          ${detailRows||'<div style="padding:12px;color:var(--muted)">No hay productos registrados en esta venta.</div>'}`}
         </div>
 
         <div class="credit-timeline">
@@ -4137,7 +4262,7 @@ function openCreditCleanup(scope,clientId=null,saleId=null){
   document.getElementById('creditCleanupDialog').showModal();
 }
 function dayCleanupPlan(scope,date,targetId=null){
-  const sales=(db.sales||[]).filter(s=>safeDateOnly(s.date)===date&&(scope==='day'||(scope==='sale'&&Number(s.id)===Number(targetId))));
+  const sales=actualSales().filter(s=>safeDateOnly(s.date)===date&&(scope==='day'||(scope==='sale'&&Number(s.id)===Number(targetId))));
   const deletedIds=new Set(sales.map(s=>String(s.id)));
   const crossDate=(db.payments||[]).some(p=>deletedIds.has(String(p.saleId))&&safeDateOnly(p.date)!==date);
   const payments=(db.payments||[]).filter(p=>safeDateOnly(p.date)===date&&(scope==='day'||(scope==='payment'&&Number(p.id)===Number(targetId))||(scope==='sale'&&deletedIds.has(String(p.saleId)))));
@@ -4157,7 +4282,7 @@ function openDayCleanup(scope,targetId=null){
   if(plan.missing){alert('Hay un abono sin venta vinculada. Se necesita una revisión antes de eliminarlo.');return;}
   cleanupDraft={requestId:uuidForVisit(),dayCleanup:true,scope,date,targetId,snapshot:plan.snapshot,confirmation:scope==='day'?'REINICIAR DIA':'ELIMINAR'};
   document.getElementById('cleanupTitle').textContent=scope==='day'?'Reiniciar día de prueba':scope==='sale'?'Eliminar venta #'+targetId:'Eliminar abono #'+targetId;
-  document.getElementById('cleanupIntro').textContent=shortDate(date)+' · '+(scope==='day'?'Se eliminarán TODOS los movimientos de la fecha seleccionada, incluidas las ventas pagadas.':scope==='sale'?'Se eliminará la venta y los abonos vinculados de ese día.':'Se eliminará únicamente el abono seleccionado.');
+  document.getElementById('cleanupIntro').textContent=shortDate(date)+' · '+(scope==='day'?'Se eliminarán las ventas y los abonos de prueba de la fecha seleccionada. Los saldos iniciales se conservan.':scope==='sale'?'Se eliminará la venta y los abonos vinculados de ese día.':'Se eliminará únicamente el abono seleccionado.');
   document.getElementById('cleanupCount').textContent=String(plan.sales.length);
   document.getElementById('cleanupSalesTotal').textContent=money(historyMoneySum(plan.sales,'amount'));
   document.getElementById('cleanupPaidLabel').textContent='Cobros que se quitarán';
@@ -4187,7 +4312,7 @@ function renderDayMovements(date,sales){
   const paymentRows=payments.map(p=>{
     const sale=(db.sales||[]).find(s=>String(s.id)===String(p.saleId));
     const client=(db.clients||[]).find(c=>String(c.id)===String(p.clientId));
-    return `<div class="cleanup-card"><div><strong>${htmlSafe(sale?.client||client?.name||'Cliente')} · Abono #${Number(p.id)} · ${money(p.amount)}</strong><small>${sale?'Aplicado a venta #'+Number(sale.id)+' del '+shortDate(sale.date):'Abono sin venta vinculada'}</small></div>
+    return `<div class="cleanup-card"><div><strong>${htmlSafe(sale?.client||client?.name||'Cliente')} · Abono #${Number(p.id)} · ${money(p.amount)}</strong><small>${sale?'Aplicado a '+(isOpeningBalance(sale)?'saldo inicial #':'venta #')+Number(sale.id)+' del '+shortDate(sale.date):'Abono sin venta vinculada'}</small></div>
       <button class="cleanup-action" type="button" onclick="openDayCleanup('payment',${Number(p.id)})">Eliminar abono</button></div>`;
   });
   el.innerHTML=[...saleRows,...paymentRows].join('')||'<p style="color:var(--muted)">Sin movimientos en esta fecha.</p>';
@@ -4265,7 +4390,7 @@ function buildAutomaticInventory(){
     });
   });
 
-  db.sales.forEach(sale=>{
+  actualSales().forEach(sale=>{
     (sale.items||[]).forEach(i=>{
       const row=ensure(currentProductName(i));
       if(!row) return;
@@ -4320,7 +4445,7 @@ function cashCollectedOn(date){
     if(p.saleId!=null){const key=String(p.saleId);appliedBySale.set(key,(appliedBySale.get(key)||0)+cents);}
     if(safeDateOnly(p.date)===date)datedPaymentsCents+=cents;
   }
-  const initialCents=db.sales.filter(s=>safeDateOnly(s.date)===date).reduce((sum,s)=>{
+  const initialCents=actualSales().filter(s=>safeDateOnly(s.date)===date).reduce((sum,s)=>{
     const paid=Math.round(Number(s.paidAmount??s.amount??0)*100);
     return sum+Math.max(0,paid-(appliedBySale.get(String(s.id))||0));
   },0);
@@ -4329,7 +4454,7 @@ function cashCollectedOn(date){
 function renderCloseDay(){
   if(!closeDayDate.value)closeDayDate.value=new Date().toISOString().slice(0,10);
   const date=closeDayDate.value;
-  const sales=db.sales.filter(s=>s.date===date);
+  const sales=actualSales().filter(s=>s.date===date);
   renderDayMovements(date,sales);
   const sold=sales.reduce((sum,s)=>sum+Number(s.amount||0),0);
   const collected=cashCollectedOn(date);
@@ -4359,7 +4484,7 @@ function renderCloseDay(){
 function setupReportFilters(){
   const currentYear=new Date().getFullYear();
   const years=new Set([currentYear]);
-  db.sales.forEach(s=>years.add(Number(s.date.slice(0,4))));
+  actualSales().forEach(s=>years.add(Number(s.date.slice(0,4))));
   db.orders.forEach(o=>years.add(Number(o.date.slice(0,4))));
   reportYear.innerHTML=[...years].sort((a,b)=>b-a).map(y=>`<option value="${y}">${y}</option>`).join('');
   reportYear.value=String(currentYear);
@@ -4368,7 +4493,7 @@ function setupReportFilters(){
 function reportPeriodSales(){
   const y=reportYear.value;
   const m=reportMonth.value;
-  return db.sales.filter(s=>m==='all'?s.date.startsWith(y):s.date.startsWith(`${y}-${m}`));
+  return actualSales().filter(s=>m==='all'?s.date.startsWith(y):s.date.startsWith(`${y}-${m}`));
 }
 function reportPeriodOrders(){
   const y=reportYear.value;
@@ -4377,7 +4502,7 @@ function reportPeriodOrders(){
 }
 function aggregateClients(sales){
   const map={};
-  sales.forEach(s=>{
+  sales.filter(s=>!isOpeningBalance(s)).forEach(s=>{
     const name=s.client||s.concept||'Cliente';
     if(!map[name])map[name]={name,total:0,count:0,items:{}};
     map[name].total+=Number(s.amount||0);
@@ -4393,7 +4518,7 @@ function aggregateClients(sales){
 }
 function aggregateProducts(sales){
   const map={};
-  sales.forEach(s=>(s.items||[]).forEach(i=>{
+  sales.filter(s=>!isOpeningBalance(s)).forEach(s=>(s.items||[]).forEach(i=>{
     const name=currentProductName(i);
     if(!map[name])map[name]={name,qty:0,revenue:0};
     map[name].qty+=Number(i.qty||0);
@@ -4473,7 +4598,7 @@ function renderReportTrend(){
   const year=reportYear.value;
   const monthly=Array.from({length:12},(_,i)=>{
     const key=`${year}-${String(i+1).padStart(2,'0')}`;
-    const total=db.sales.filter(s=>s.date.startsWith(key)).reduce((sum,s)=>sum+Number(s.amount||0),0);
+    const total=actualSales().filter(s=>s.date.startsWith(key)).reduce((sum,s)=>sum+Number(s.amount||0),0);
     return {month:i,total};
   });
   const max=Math.max(1,...monthly.map(x=>x.total));
