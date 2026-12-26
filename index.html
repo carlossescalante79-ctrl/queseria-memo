@@ -1176,6 +1176,19 @@ body.padrino-mode #sales .auto-flow{display:none}
 #products .product-code{display:inline-flex;align-items:center;justify-content:center;min-width:36px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--cream);color:var(--green);font-variant-numeric:tabular-nums;font-weight:800}
 #products .product-code-price{display:flex;align-items:center;gap:6px}
 #products .product-code-price input{width:100%;max-width:120px;min-width:0}
+.catalog-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.catalog-edit{border:1px solid var(--line);background:var(--cream);color:var(--green);font:inherit;font-weight:700;border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+.catalog-actions .small-delete,#providers .small-delete{min-height:40px;cursor:pointer}
+#providers .provider-table td{overflow-wrap:anywhere}
+@media(max-width:600px){
+  #products .product-code-table tbody tr{grid-template-columns:auto minmax(0,1fr) auto}
+  #products .product-code-table .product-actions{grid-column:1 / 4;grid-row:3;justify-self:stretch}
+  #products .catalog-actions>button{flex:1;min-height:44px}
+  #providers .provider-table{width:100%;min-width:0}
+  #providers .provider-table td,#providers .provider-table th{padding:8px 4px}
+  #providers .small-delete{min-height:44px;padding:8px}
+}
+
 @media(max-width:600px){
   #products .product-code-table,#products .product-code-table tbody{display:block;width:100%}
   #products .product-code-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -1183,7 +1196,7 @@ body.padrino-mode #sales .auto-flow{display:none}
   #products .product-code-table td{padding:0;border:0;min-width:0}
   #products .product-code-table .product-name{grid-column:2 / 4;font-size:16px;overflow-wrap:anywhere}
   #products .product-code-table .product-price-cell{grid-column:1 / 3;grid-row:2}
-  #products .product-code-table .product-actions{grid-column:3;justify-self:end;grid-row:2}
+  #products .product-code-table .product-actions{grid-column:1 / 4;justify-self:stretch;grid-row:3}
   #products .product-code-price{min-width:0}
   #products .product-code-price input{max-width:100px}
   #products .product-code-table .catalog-empty{grid-column:1 / 4}
@@ -1874,7 +1887,7 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
           <div><label>Teléfono</label><input id="providerPhone" placeholder="477 000 0000"></div>
         </div>
         <div class="form-actions"><button class="btn green" onclick="addProvider()">Guardar proveedor</button></div>
-        <table class="simple-table" style="margin-top:16px"><thead><tr><th>Proveedor</th><th>Teléfono</th></tr></thead><tbody id="providersBody"></tbody></table>
+        <table class="simple-table provider-table" style="margin-top:16px"><thead><tr><th>Proveedor</th><th>Teléfono</th><th>Acciones</th></tr></thead><tbody id="providersBody"></tbody></table>
       </div>
     </section>
 
@@ -2398,6 +2411,14 @@ function sortedProducts(){
   return db.products.slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));
 }
 function productDisplay(p){return productCode(p)+' · '+p.name}
+function currentProductName(item){
+  if(item?.productId!=null){
+    const product=db.products.find(p=>Number(p.id)===Number(item.productId));
+    if(product)return product.name;
+  }
+  return item?.catalogName||item?.product||'Producto';
+}
+
 function findCatalogProduct(value){
   const raw=String(value??'').trim();
   const nameMatch=db.products.find(p=>normalizedProductText(p.name)===normalizedProductText(raw));
@@ -2438,7 +2459,7 @@ function renderProductCatalog(){
         <span>/kg</span>
       </div>
     </td>
-    <td class="product-actions"><button class="small-delete" onclick="deleteProduct(${p.id})">Eliminar</button></td>
+    <td class="product-actions"><div class="catalog-actions"><button class="catalog-edit" type="button" onclick="editProductName(${Number(p.id)})">Editar nombre</button><button class="small-delete" type="button" onclick="deleteProduct(${Number(p.id)})">Eliminar</button></div></td>
   </tr>`).join('')||'<tr><td class="catalog-empty" colspan="4">No hay productos que coincidan.</td></tr>';
 }
 function renderProducts(){
@@ -2446,9 +2467,19 @@ function renderProducts(){
   renderProductCatalog();
   refreshProductSelects();
 }
+function providerOptions(current='',allowHistorical=false){
+  const list=(db.providers||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  const names=list.map(p=>p.name);
+  if(!names.includes('Sin proveedor'))names.unshift('Sin proveedor');
+  if(allowHistorical&&current&&!names.includes(current))names.push(current);
+  return names.map(name=>`<option value="${htmlSafe(name)}">${htmlSafe(name)}</option>`).join('');
+}
 function renderProviders(){
-  providersBody.innerHTML=db.providers.map(p=>`<tr><td><strong>${p.name}</strong></td><td>${p.phone||'—'}</td></tr>`).join('');
-  orderProvider.innerHTML=db.providers.map(p=>`<option>${p.name}</option>`).join('');
+  const list=(db.providers||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  providersBody.innerHTML=list.map(p=>`<tr><td><strong>${htmlSafe(p.name)}</strong></td><td>${htmlSafe(p.phone||'—')}</td><td><button class="small-delete" type="button" onclick="deleteProvider(${Number(p.id)})">Eliminar</button></td></tr>`).join('')||'<tr><td colspan="3" style="color:var(--muted)">No hay proveedores registrados.</td></tr>';
+  const current=orderProvider.value;
+  orderProvider.innerHTML=providerOptions();
+  orderProvider.value=[...orderProvider.options].some(o=>o.value===current)?current:'Sin proveedor';
 }
 
 function renderClients(){
@@ -2555,6 +2586,23 @@ async function updateProductPrice(id,value){
     await refreshData('Precio actualizado');
   }catch(e){alert(e.message)}
 }
+async function editProductName(id){
+  if(!document.body.classList.contains('admin-mode'))return;
+  const product=db.products.find(p=>Number(p.id)===Number(id));
+  if(!product)return alert('El producto ya no existe.');
+  const entered=prompt('Editar nombre del producto · Código '+productCode(product),product.name);
+  if(entered===null)return;
+  const name=entered.trim();
+  if(!name||name.length>180)return alert('Escribe un nombre válido (máximo 180 caracteres).');
+  if(name===product.name)return;
+  if(db.products.some(p=>Number(p.id)!==Number(id)&&p.name.trim().toLowerCase()===name.toLowerCase()))
+    return alert('Ya existe otro producto con ese nombre.');
+  try{
+    await apiRequest('renameProduct',{id,name});
+    document.getElementById('productCatalogSearch').value='';
+    await refreshData('Nombre actualizado. Código y precio conservados.');
+  }catch(e){alert(e.message)}
+}
 async function deleteProduct(id){
   if(!confirm('¿Eliminar este producto?'))return;
   try{
@@ -2569,6 +2617,17 @@ async function addProvider(){
     await apiRequest('createProvider',{name,phone:providerPhone.value.trim()});
     providerName.value='';providerPhone.value='';
     await refreshData('Proveedor guardado');
+  }catch(e){alert(e.message)}
+}
+
+async function deleteProvider(id){
+  if(!document.body.classList.contains('admin-mode'))return;
+  const provider=(db.providers||[]).find(p=>Number(p.id)===Number(id));
+  if(!provider)return alert('El proveedor ya no existe.');
+  if(!confirm('¿Eliminar a "'+provider.name+'" de la lista de proveedores? Sus pedidos anteriores se conservarán.'))return;
+  try{
+    await apiRequest('deleteProvider',{id});
+    await refreshData('Proveedor eliminado. Sus pedidos se conservaron.');
   }catch(e){alert(e.message)}
 }
 
@@ -2657,7 +2716,7 @@ function duplicateOrder(){
 saleDate.value=new Date().toISOString().slice(0,10);
 monthPicker.value=new Date().toISOString().slice(0,7);
   orderProvider.value=o.provider;orderNotes.value=o.notes||'';
-  o.items.forEach(i=>addOrderRow(i.product,i.qty,i.cost));
+  o.items.forEach(i=>addOrderRow(currentProductName(i),i.qty,i.cost));
   calcNewOrder()
 }
 async function deleteOrder(){
@@ -3387,8 +3446,9 @@ function showClientProfile(id){
   const balance=sales.reduce((sum,s)=>sum+Number(s.pendingAmount||0),0);
   const products={};
   sales.forEach(s=>(s.items||[]).forEach(i=>{
-    if(!products[i.product])products[i.product]=0;
-    products[i.product]+=Number(i.qty||0);
+    const name=currentProductName(i);
+    if(!products[name])products[name]=0;
+    products[name]+=Number(i.qty||0);
   }));
   const favorite=Object.entries(products).sort((a,b)=>b[1]-a[1])[0];
   const last=sales[0]?.date;
@@ -3495,14 +3555,11 @@ function openEditOrder(){
   const o=db.orders.find(x=>x.id===selectedOrderId);
   if(!o)return;
   editOrderDate.value=o.date;
-  editOrderProvider.innerHTML=db.providers.map(p=>`<option value="${p.name}">${p.name}</option>`).join('');
-  if(o.provider && ![...editOrderProvider.options].some(op=>op.value===o.provider)){
-    editOrderProvider.insertAdjacentHTML('beforeend',`<option value="${o.provider}">${o.provider}</option>`);
-  }
-  editOrderProvider.value=o.provider||'';
+  editOrderProvider.innerHTML=providerOptions(o.provider,true);
+  editOrderProvider.value=o.provider||'Sin proveedor';
   editOrderNotes.value=o.notes||'';
   editOrderRows.innerHTML='';
-  (o.items||[]).forEach(i=>addEditOrderRow(i.product,i.qty,i.cost));
+  (o.items||[]).forEach(i=>addEditOrderRow(currentProductName(i),i.qty,i.cost));
   calcEditOrderTotal();
   editOrderModal.classList.add('show');
 }
@@ -4045,7 +4102,7 @@ function buildAutomaticInventory(){
 
   db.orders.forEach(order=>{
     (order.items||[]).forEach(i=>{
-      const row=ensure(i.product);
+      const row=ensure(currentProductName(i));
       if(!row) return;
       row.purchased += Number(i.qty||0);
       const date=order.date||'';
@@ -4058,7 +4115,7 @@ function buildAutomaticInventory(){
 
   db.sales.forEach(sale=>{
     (sale.items||[]).forEach(i=>{
-      const row=ensure(i.product);
+      const row=ensure(currentProductName(i));
       if(!row) return;
       row.sold += Number(i.qty||0);
     });
@@ -4174,9 +4231,10 @@ function aggregateClients(sales){
     map[name].total+=Number(s.amount||0);
     map[name].count++;
     (s.items||[]).forEach(i=>{
-      if(!map[name].items[i.product])map[name].items[i.product]={qty:0,revenue:0};
-      map[name].items[i.product].qty+=Number(i.qty||0);
-      map[name].items[i.product].revenue+=Number(i.qty||0)*Number(i.price||0);
+      const product=currentProductName(i);
+      if(!map[name].items[product])map[name].items[product]={qty:0,revenue:0};
+      map[name].items[product].qty+=Number(i.qty||0);
+      map[name].items[product].revenue+=Number(i.qty||0)*Number(i.price||0);
     });
   });
   return Object.values(map).sort((a,b)=>b.total-a.total);
@@ -4184,7 +4242,7 @@ function aggregateClients(sales){
 function aggregateProducts(sales){
   const map={};
   sales.forEach(s=>(s.items||[]).forEach(i=>{
-    const name=i.product||'Producto';
+    const name=currentProductName(i);
     if(!map[name])map[name]={name,qty:0,revenue:0};
     map[name].qty+=Number(i.qty||0);
     map[name].revenue+=Number(i.qty||0)*Number(i.price||0);
