@@ -1167,6 +1167,17 @@ body.padrino-mode #sales .auto-flow{display:none}
   .today-route-head select{width:100%}
 }
 
+ 
+.report-nav{display:flex;gap:8px;flex-wrap:wrap;padding:0 0 14px}
+.report-nav[hidden]{display:none}
+.add-product-bottom{display:flex;justify-content:flex-start;margin:12px 0 4px}
+.row-unit-label{display:block;color:var(--muted);font-size:12px;font-weight:700;margin-top:3px}
+.catalog-table-wrap{overflow-x:auto}
+.unified-catalog{min-width:720px}
+.unified-catalog input,.unified-catalog select{min-width:79px;width:100%;font-size:15px}
+.unified-catalog td{vertical-align:middle}
+.unified-catalog .catalog-actions{display:flex;flex-direction:column;gap:5px}
+@media(max-width:650px){.unified-catalog{min-width:0;display:block}.unified-catalog thead{display:none}.unified-catalog tbody{display:block}.unified-catalog tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}.unified-catalog td{display:block;padding:0;border:0;min-width:0}.unified-catalog td:nth-child(2){font-weight:800}.unified-catalog td:nth-child(3):before,.unified-catalog td:nth-child(4):before,.unified-catalog td:nth-child(5):before{display:block;color:var(--muted);font-size:13px;font-weight:700;margin-bottom:4px}.unified-catalog td:nth-child(3):before{content:'Precio proveedor'}.unified-catalog td:nth-child(4):before{content:'Precio público'}.unified-catalog td:nth-child(5):before{content:'Unidad'}.add-product-bottom .btn{width:100%}}
 </style>
 
 <style>
@@ -1201,7 +1212,7 @@ body.padrino-mode #sales .auto-flow{display:none}
   #products .product-code-price input{max-width:100px}
   #products .product-code-table .catalog-empty{grid-column:1 / 4}
 }
-</style>
+ </style>
 <style>
 .today-route-row.route-client-button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);grid-template-columns:minmax(0,1fr) auto auto;padding:14px 2px;min-height:68px;border-radius:0;gap:8px}
 .today-route-row.route-client-button:hover,.today-route-row.route-client-button:focus-visible{background:var(--cream)}
@@ -1250,7 +1261,7 @@ body.padrino-mode #sales .auto-flow{display:none}
  #clientHistoryDialogBody{padding:12px}
  .client-history-head .btn{width:100%}
 }
-</style>
+ </style>
 <style>
 .padrino-auto-summary,.padrino-amount-help{display:none}
 body.padrino-mode #salePaymentTypeWrap,body.padrino-mode #movementHelp,body.padrino-mode #paymentOnlyHint{display:none!important}
@@ -1268,7 +1279,7 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
 .auto-account-warning{font-size:13px;color:var(--red);margin-top:7px}
 .auto-account-warning[hidden]{display:none!important}
 #saveSaleButton:disabled{opacity:.6;cursor:wait}
-</style>
+ </style>
 <style>
 .cleanup-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:1px solid var(--red);border-radius:10px;background:var(--white);color:var(--red);font:inherit;font-weight:800;cursor:pointer}
 .cleanup-action:hover{background:var(--cream)}
@@ -1296,7 +1307,7 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
 .cleanup-dialog .form-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .cleanup-dialog .form-actions>button{flex:1;min-height:44px}
 @media(max-width:480px){.cleanup-card .cleanup-action{width:100%}.cleanup-dialog{padding:15px}.cleanup-dialog .form-actions{flex-direction:column}}
-</style>
+ </style>
 <style>
 .provider-prices-description{color:var(--muted);margin:4px 0 18px;line-height:1.5;font-size:14px}
 .provider-price-notice{border:1px solid var(--line);background:var(--cream);padding:12px;border-radius:10px;margin:12px 0;line-height:1.45}
@@ -1318,7 +1329,7 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
  .provider-price-input input{min-height:44px}
  .provider-price-toolbar button{width:100%;min-height:44px}
 }
-</style>
+ </style>
 </head>
 <body>
 <div class="role-gate" id="roleGate">
@@ -1351,20 +1362,17 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
     </div>
 
     <nav class="menu">
+      <button class="menu-btn" type="button" onclick="changeAppMode()"><span class="ico">⇄</span>Cambiar vista</button>
       <button class="menu-btn active" data-view="ordersHub" onclick="showView('ordersHub')"><span class="ico">▣</span>Pedidos</button>
+      <button class="menu-btn" data-view="products" onclick="showView('products')"><span class="ico">🧀</span>Productos y precios</button>
+      <button class="menu-btn" data-view="inventory" onclick="showView('inventory')"><span class="ico">📦</span>Inventario</button>
+      <button class="menu-btn" data-view="providers" onclick="showView('providers')"><span class="ico">🚚</span>Proveedores</button>
       <button class="menu-btn" data-view="clients" onclick="showView('clients')"><span class="ico">👥</span>Clientes</button>
       <button class="menu-btn" data-view="receivables" onclick="showView('receivables')"><span class="ico">💳</span>Cobranza</button>
-      <button class="menu-btn" data-view="monthly" onclick="showView('monthly')"><span class="ico">📊</span>Vista mensual</button>
       <button class="menu-btn" data-view="report" onclick="showView('report')"><span class="ico">📈</span>Reporte de ventas</button>
-      <button class="menu-btn" data-view="products" onclick="showView('products')"><span class="ico">🧀</span>Productos y precios clientes</button>
-      <button class="menu-btn" data-view="providerPricing" onclick="showView('providerPricing')"><span class="ico">🏷️</span>Precios proveedor</button>
-      <button class="menu-btn" data-view="inventory" onclick="showView('inventory')"><span class="ico">📦</span>Inventario</button>
-      <button class="menu-btn" data-view="closeDay" onclick="showView('closeDay')"><span class="ico">🧾</span>Cierre del día</button>
-      <button class="menu-btn" data-view="providers" onclick="showView('providers')"><span class="ico">🚚</span>Proveedores</button>
       <button class="menu-btn" data-view="backup" onclick="showView('backup')"><span class="ico">☁</span>Respaldo</button>
+      <button class="menu-btn" type="button" onclick="openThemeEditor()"><span class="ico">🎨</span>Cambiar colores</button>
     </nav>
-    <button class="theme-button" type="button" onclick="openThemeEditor()">🎨 Cambiar colores</button>
-    <button class="role-switch" type="button" onclick="changeAppMode()">⇄ Cambiar vista</button>
   </aside>
 
   <section class="orders-panel">
@@ -1381,6 +1389,11 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
   </section>
 
   <main class="main">
+    <div id="reportNav" class="report-nav" hidden>
+      <button type="button" class="btn light" data-report="report" onclick="showView('report')">Reporte de ventas</button>
+      <button type="button" class="btn light" data-report="monthly" onclick="showView('monthly')">Vista mensual</button>
+      <button type="button" class="btn light" data-report="closeDay" onclick="showView('closeDay')">Cierre del día</button>
+    </div>
     <section id="ordersHub" class="view active">
       <div id="detailContent"></div>
     </section>
@@ -1396,15 +1409,15 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
 
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px">
             <h3 style="margin:0">Productos</h3>
-            <button class="btn light" onclick="addOrderRow()">+ Agregar producto</button>
           </div>
 
           <div class="products-editor">
             <table>
-              <thead><tr><th>Producto</th><th>Kilos</th><th>Costo por kg</th><th>Subtotal</th><th></th></tr></thead>
+              <thead><tr><th>Producto</th><th>Cantidad</th><th>Costo unitario</th><th>Subtotal</th><th></th></tr></thead>
               <tbody id="orderRows"></tbody>
             </table>
           </div>
+          <div class="add-product-bottom"><button class="btn light" type="button" onclick="addOrderRow()">+ Agregar producto</button></div>
 
           <label style="margin-top:14px">Notas</label>
           <textarea id="orderNotes" rows="3" placeholder="Notas del pedido..."></textarea>
@@ -1533,7 +1546,6 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
 
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px">
             <h3 style="margin:0">Productos de la venta</h3>
-            <button class="btn light" onclick="addSaleRow()">+ Agregar producto</button>
           </div>
 
           <div class="products-editor">
@@ -1550,6 +1562,7 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
               <tbody id="saleRows"></tbody>
             </table>
           </div>
+          <div class="add-product-bottom"><button class="btn light" type="button" onclick="addSaleRow()">+ Agregar producto</button></div>
 
           </div>
 
@@ -1606,15 +1619,16 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
           </div>
           <div>
             <label>Teléfono</label>
-            <input id="clientPhone" placeholder="Opcional">
-          </div>
+            <input id="clientPhone" placeholder="Opcional"></div>
+          <div><label>Dirección</label><textarea id="clientAddress" rows="2" placeholder="Calle, número, colonia, municipio y referencias"></textarea></div>
+          <div><label>Ruta</label><select id="clientRoute"><option value="">Sin ruta</option><option value="monday">Lunes</option><option value="tuesday">Martes</option></select></div>
         </div>
         <div class="form-actions">
           <button class="btn green" onclick="addClient()">Guardar cliente</button>
         </div>
 
         <table class="simple-table" style="margin-top:18px">
-          <thead><tr><th>Cliente</th><th>Teléfono</th><th>Ruta</th><th>Acciones</th></tr></thead>
+          <thead><tr><th>Cliente</th><th>Teléfono</th><th>Dirección</th><th>Ruta</th><th>Acciones</th></tr></thead>
           <tbody id="clientsBody"></tbody>
         </table>
       </div>
@@ -1770,7 +1784,7 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
           <div class="report-kpi"><span>Ventas</span><strong id="reportSalesTotal">$0.00</strong><small id="reportSalesCount">0 ventas</small></div>
           <div class="report-kpi"><span>Ticket promedio</span><strong id="reportAvgTicket">$0.00</strong><small>Por venta</small></div>
           <div class="report-kpi"><span>Cliente #1</span><strong id="reportTopClient">—</strong><small id="reportTopClientAmount">$0.00</small></div>
-          <div class="report-kpi"><span>Producto #1</span><strong id="reportTopProduct">—</strong><small id="reportTopProductQty">0</small></div>
+          <div class="report-kpi"><span>Producto #1 por importe</span><strong id="reportTopProduct">—</strong><small id="reportTopProductQty">0</small></div>
         </div>
 
         <div class="report-finance">
@@ -1815,35 +1829,24 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
 
     <section id="products" class="view">
       <div class="generic-card">
-        <h2>Productos y precios clientes</h2>
+        <h2>Productos y precios</h2>
         <div class="form-grid">
           <div><label>Producto</label><input id="productName" placeholder="Ej. Crema"></div>
-          <div><label>Precio de venta por kg</label><input id="productPrice" type="number" min="0" step="0.01"></div>
+          <div><label>Precio público</label><input id="productPrice" type="number" min="0" step="0.01"></div>
+          <div><label>Unidad</label><select id="productUnit"><option>KG</option><option>PZA</option></select></div>
+          <div><label>Precio proveedor seleccionado (opcional)</label><input id="newPurchaseCost" type="number" min="0" step="0.01" placeholder="Sin precio"></div>
         </div>
         <div class="form-actions"><button class="btn green" onclick="addProduct()">Guardar producto</button></div>
-        <div class="catalog-search">
-          <label for="productCatalogSearch">Buscar producto</label>
-          <input id="productCatalogSearch" placeholder="Nombre o código, ej. 15" oninput="renderProductCatalog()">
-        </div>
-        <table class="simple-table product-code-table"><thead><tr><th scope="col">Código</th><th scope="col">Producto</th><th scope="col">Precio de venta por kg</th><th scope="col"></th></tr></thead><tbody id="productsBody"></tbody></table>
-      </div>
-    </section>
-
-
-    <section id="providerPricing" class="view">
-      <div class="generic-card">
-        <h2>Precios proveedor</h2>
-        <p class="provider-prices-description">Costos de compra por kilo. Se utilizan en los pedidos nuevos, sin modificar los precios de venta.</p>
-        <div id="providerPricingUnavailable" class="provider-price-notice" hidden>Falta instalar precios-proveedor.sql en Neon. Los demás módulos siguen disponibles.</div>
+        <div id="providerPricingUnavailable" class="provider-price-notice" hidden>Falta instalar organizar-memo.sql en Neon.</div>
         <div class="form-grid">
-          <div><label for="purchaseProviderSelect">Proveedor</label><select id="purchaseProviderSelect" onchange="changePurchaseProvider(this.value)"></select></div>
-          <div><label for="purchaseProductSearch">Buscar producto</label><input id="purchaseProductSearch" placeholder="Nombre o código" oninput="renderPurchasePriceRows()"></div>
+          <div><label for="purchaseProviderSelect">Proveedor para precios de compra</label><select id="purchaseProviderSelect" onchange="changePurchaseProvider(this.value)"></select></div>
+          <div><label for="productCatalogSearch">Buscar producto</label><input id="productCatalogSearch" placeholder="Nombre o código, ej. 15" oninput="renderProductCatalog()"></div>
         </div>
         <div class="provider-price-toolbar">
           <div><strong id="purchasePriceCount">0 productos con precio</strong><small id="purchasePriceStatus" aria-live="polite"></small></div>
-          <button class="btn green" type="button" id="savePurchasePricesBtn" onclick="savePurchasePrices()" disabled>Guardar precios</button>
+          <button class="btn green" type="button" id="savePurchasePricesBtn" onclick="savePurchasePrices()" disabled>Guardar precios proveedor</button>
         </div>
-        <table class="simple-table provider-price-table"><thead><tr><th>Código</th><th>Producto</th><th>Costo por kg</th></tr></thead><tbody id="purchasePriceRows"></tbody></table>
+        <div class="catalog-table-wrap"><table class="simple-table unified-catalog"><thead><tr><th>Código</th><th>Producto</th><th>Precio proveedor</th><th>Precio público</th><th>KG/PZA</th><th>Acciones</th></tr></thead><tbody id="productsBody"></tbody></table></div>
       </div>
     </section>
 
@@ -1860,9 +1863,9 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
         </div>
 
         <div class="report-kpis">
-          <div class="report-kpi"><span>Kilos comprados</span><strong id="invPurchasedKg">0 kg</strong><small>Desde pedidos</small></div>
-          <div class="report-kpi"><span>Kilos vendidos</span><strong id="invSoldKg">0 kg</strong><small>Desde ventas</small></div>
-          <div class="report-kpi"><span>Kilos disponibles</span><strong id="invTotalKg">0 kg</strong><small>Existencia calculada</small></div>
+          <div class="report-kpi"><span>Comprado</span><strong id="invPurchasedKg">0 kg</strong><small>Desde pedidos</small></div>
+          <div class="report-kpi"><span>Vendido</span><strong id="invSoldKg">0 kg</strong><small>Desde ventas</small></div>
+          <div class="report-kpi"><span>Disponible</span><strong id="invTotalKg">0 kg</strong><small>Existencia calculada</small></div>
           <div class="report-kpi"><span>Valor del inventario</span><strong id="invValue">$0.00</strong><small>A último costo de compra</small></div>
         </div>
 
@@ -1972,12 +1975,12 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
   </div>
 
   <table class="pdf-order-table">
-    <thead><tr><th>#</th><th>PRODUCTO</th><th>KILOS</th><th>COSTO POR KG</th><th>SUBTOTAL</th></tr></thead>
+    <thead><tr><th>#</th><th>PRODUCTO</th><th>CANTIDAD</th><th>COSTO UNITARIO</th><th>SUBTOTAL</th></tr></thead>
     <tbody id="pdfItems"></tbody>
   </table>
 
   <div class="pdf-totals">
-    <div class="pdf-total-row"><span>⚖ KILOS TOTALES</span><strong id="pdfKg"></strong></div>
+    <div class="pdf-total-row"><span>⚖ CANTIDAD TOTAL</span><strong id="pdfKg"></strong></div>
     <div class="pdf-total-row"><span>$ TOTAL DEL PEDIDO</span><strong id="pdfTotal"></strong></div>
   </div>
 
@@ -2004,23 +2007,23 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
 <div id="editOrderModal" class="edit-overlay" onclick="if(event.target===this)closeEditOrder()">
   <div class="edit-modal" onclick="event.stopPropagation()">
     <div class="edit-head">
-      <div><h2>Editar pedido</h2><div style="color:var(--muted);font-size:12px;margin-top:4px">Corrige fecha, proveedor, productos, kilos o costos.</div></div>
+      <div><h2>Editar pedido</h2><div style="color:var(--muted);font-size:12px;margin-top:4px">Corrige fecha, proveedor, productos, cantidades o costos.</div></div>
       <button class="close-btn" type="button" onclick="closeEditOrder()">×</button>
     </div>
     <div class="edit-grid">
       <div><label>Fecha</label><input id="editOrderDate" type="date"></div>
-      <div><label>Proveedor</label><select id="editOrderProvider"></select></div>
+      <div><label>Proveedor</label><select id="editOrderProvider" onchange="refreshEditOrderSupplierCosts()"></select></div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px">
       <h3 style="margin:0">Productos</h3>
-      <button class="btn light" type="button" onclick="addEditOrderRow()">+ Producto</button>
     </div>
     <div class="products-editor" style="margin-top:10px">
       <table class="order-edit-table">
-        <thead><tr><th>Producto</th><th>Kilos</th><th>Costo/kg</th><th>Subtotal</th><th></th></tr></thead>
+        <thead><tr><th>Producto</th><th>Cantidad</th><th>Costo unitario</th><th>Subtotal</th><th></th></tr></thead>
         <tbody id="editOrderRows"></tbody>
       </table>
     </div>
+          <div class="add-product-bottom"><button class="btn light" type="button" onclick="addEditOrderRow()">+ Agregar producto</button></div>
     <label style="margin-top:12px">Notas</label>
     <textarea id="editOrderNotes" rows="3"></textarea>
     <div class="form-total" style="font-size:22px">Total: <span id="editOrderTotal" style="margin-left:8px">$0.00</span></div>
@@ -2034,13 +2037,13 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
 <div id="editClientModal" class="edit-overlay" onclick="if(event.target===this)closeEditClient()">
   <div class="edit-modal" style="max-width:520px" onclick="event.stopPropagation()">
     <div class="edit-head">
-      <div><h2>Editar perfil del cliente</h2><div style="color:var(--muted);font-size:12px;margin-top:4px">Actualiza nombre, teléfono o ruta.</div></div>
+      <div><h2>Editar perfil del cliente</h2><div style="color:var(--muted);font-size:12px;margin-top:4px">Actualiza nombre, teléfono, dirección o ruta.</div></div>
       <button class="close-btn" type="button" onclick="closeEditClient()">×</button>
     </div>
     <input id="editClientId" type="hidden">
     <div class="edit-grid">
       <div><label>Nombre</label><input id="editClientName"></div>
-      <div><label>Teléfono</label><input id="editClientPhone"></div>
+      <div><label>Teléfono</label><input id="editClientPhone"></div><div><label>Dirección</label><textarea id="editClientAddress" rows="3" placeholder="Calle, número, colonia, municipio y referencias"></textarea></div>
       <div>
         <label>Ruta</label>
         <select id="editClientRoute">
@@ -2309,7 +2312,13 @@ let selectedOrderId=null;
 const money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(Number(n||0));
 const shortDate=d=>new Date(d+'T12:00:00').toLocaleDateString('es-MX');
 const longDate=d=>new Date(d+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
-const kilos=n=>Number(n||0).toLocaleString('es-MX',{maximumFractionDigits:3})+' kg';
+const unitOf=v=>v==='PZA'?'PZA':'KG';
+const quantityText=(n,u)=>Number(n||0).toLocaleString('es-MX',{maximumFractionDigits:3})+(unitOf(u)==='PZA'?' pza':' kg');
+const kilos=n=>quantityText(n,'KG');
+function quantitySummary(items){const totals={KG:0,PZA:0};let seen=new Set();(items||[]).forEach(i=>{const u=unitOf(i.unit);seen.add(u);totals[u]+=Number(i.qty||0)});return ['KG','PZA'].filter(u=>seen.has(u)).map(u=>quantityText(totals[u],u)).join(' · ')||'0 kg';}
+function orderProduct(name){return (db.products||[]).find(p=>p.name===name);}
+function setRowUnit(tr,unit,selector){tr.dataset.unit=unitOf(unit);const qty=tr.querySelector(selector);qty.step=tr.dataset.unit==='PZA'?'1':'0.001';let label=qty.parentElement.querySelector('.row-unit-label');if(!label){label=document.createElement('small');label.className='row-unit-label';qty.after(label);}label.textContent=tr.dataset.unit;}
+
 
 function saveDb(){renderAll()}
 function toast(msg){
@@ -2386,7 +2395,10 @@ function showView(id){
   }
 
   document.querySelectorAll('.menu-btn').forEach(b=>b.classList.remove('active'));
-  const menuView=id==='new'?'ordersHub':id;
+  const reportView=['report','monthly','closeDay'].includes(id);
+  const menuView=id==='new'?'ordersHub':reportView?'report':id;
+  document.getElementById('reportNav').hidden=!reportView;
+  document.querySelectorAll('[data-report]').forEach(b=>{b.classList.toggle('green',b.dataset.report===id);b.classList.toggle('light',b.dataset.report!==id);});
   document.querySelector(`.menu-btn[data-view="${menuView}"]`)?.classList.add('active');
   if(id==='new')prepareNewOrder();
   if(id==='sales'){renderClients();renderSales();toggleSalePaymentFields();}
@@ -2395,7 +2407,7 @@ function showView(id){
   if(id==='monthly')renderMonthly();
   if(id==='report')renderReport();
   if(id==='inventory')renderInventory();
-  if(id==='providerPricing')renderProviderPricing();
+  if(id==='products')renderProviderPricing();
   if(id==='closeDay')renderCloseDay();
 }
 function openNewOrder(){
@@ -2427,7 +2439,7 @@ function renderOrders(){
         return `<div class="order-card ${o.id===selectedOrderId?'active':''}" onclick="selectOrder(${o.id})">
           <div class="order-top"><strong>#${String(o.id).padStart(5,'0')}</strong><span class="order-provider">${o.provider||'Sin proveedor'}</span></div>
           <div class="order-date">${shortDate(o.date)}</div>
-          <div class="order-bottom"><span>${o.items.length} productos · ${kilos(kg)}</span><span class="order-total">${money(o.total)}</span></div>
+          <div class="order-bottom"><span>${o.items.length} productos · ${quantitySummary(o.items)}</span><span class="order-total">${money(o.total)}</span></div>
         </div>`;
       }).join('')}
     </div>
@@ -2446,7 +2458,7 @@ function renderDetail(){
   detailContent.innerHTML=`
     <div class="detail-wrap">
       <div class="detail-head">
-        <div><h2>Detalle del pedido</h2><div class="detail-no">#${String(o.id).padStart(5,'0')}</div><div class="detail-sub">${o.items.length} productos · ${kilos(totalKg)}</div></div>
+        <div><h2>Detalle del pedido</h2><div class="detail-no">#${String(o.id).padStart(5,'0')}</div><div class="detail-sub">${o.items.length} productos · ${quantitySummary(o.items)}</div></div>
         <button class="close-btn" onclick="selectedOrderId=null;renderOrders();renderDetail()">×</button>
       </div>
       <div class="meta-grid">
@@ -2455,12 +2467,12 @@ function renderDetail(){
       </div>
       <div class="detail-table-wrap">
         <table class="detail-table">
-          <thead><tr><th>Producto</th><th>Kilos</th><th>$/kg</th><th>Subtotal</th></tr></thead>
-          <tbody>${o.items.map(i=>`<tr><td><strong>${i.product}</strong></td><td>${kilos(i.qty)}</td><td>${money(i.cost)}</td><td>${money(i.qty*i.cost)}</td></tr>`).join('')}</tbody>
+          <thead><tr><th>Producto</th><th>Cantidad</th><th>Costo unitario</th><th>Subtotal</th></tr></thead>
+          <tbody>${o.items.map(i=>`<tr><td><strong>${i.product}</strong></td><td>${quantityText(i.qty,i.unit)}</td><td>${money(i.cost)}</td><td>${money(i.qty*i.cost)}</td></tr>`).join('')}</tbody>
         </table>
       </div>
       <div class="summary-box">
-        <div class="summary-row"><span>⚖ KILOS TOTALES</span><strong>${kilos(totalKg)}</strong></div>
+        <div class="summary-row"><span>⚖ CANTIDAD TOTAL</span><strong>${quantitySummary(o.items)}</strong></div>
         <div class="summary-row"><span>$ TOTAL DEL PEDIDO</span><strong>${money(o.total)}</strong></div>
       </div>
       <div class="detail-actions">
@@ -2510,48 +2522,45 @@ function productSelectOptions(current=''){
 function renderSaleProductOptions(){
   if(typeof saleProductsDatalist==='undefined') return;
   saleProductsDatalist.innerHTML=sortedProducts()
-    .map(p=>`<option value="${htmlSafe(productDisplay(p))}">${htmlSafe(money(p.price))}/kg</option>`)
+    .map(p=>`<option value="${htmlSafe(productDisplay(p))}">${htmlSafe(money(p.price))}/${unitOf(p.unit).toLowerCase()}</option>`)
     .join('');
 }
 function renderProductCatalog(){
-  const raw=document.getElementById('productCatalogSearch')?.value||'';
-  const q=normalizedProductText(raw).replace(/^#/,'');
-  const list=sortedProducts().filter(p=>!q || (/^\d+$/.test(q)
-    ? productCode(p)===q.replace(/^0+(?=\d)/,'')
-    : normalizedProductText(productDisplay(p)).includes(q)));
-  productsBody.innerHTML=list.map(p=>`<tr>
-    <td><span class="product-code">${htmlSafe(productCode(p))}</span></td>
-    <td class="product-name"><strong>${htmlSafe(p.name)}</strong></td>
-    <td class="product-price-cell">
-      <div class="product-code-price">
-        <span>$</span>
-        <input type="number" min="0" step="0.01" value="${Number(p.price||0)}"
-          aria-label="Precio por kg de ${htmlSafe(p.name)}"
-          onchange="updateProductPrice(${p.id}, this.value)">
-        <span>/kg</span>
-      </div>
-    </td>
-    <td class="product-actions"><div class="catalog-actions"><button class="catalog-edit" type="button" onclick="editProductName(${Number(p.id)})">Editar nombre</button><button class="small-delete" type="button" onclick="deleteProduct(${Number(p.id)})">Eliminar</button></div></td>
-  </tr>`).join('')||'<tr><td class="catalog-empty" colspan="4">No hay productos que coincidan.</td></tr>';
+  const q=normalizedProductText(document.getElementById('productCatalogSearch')?.value||'').replace(/^#/,'');
+  const list=sortedProducts().filter(p=>!q||(/^\d+$/.test(q)?productCode(p)===q.replace(/^0+(?=\d)/,''):normalizedProductText(productDisplay(p)).includes(q)));
+  productsBody.innerHTML=list.map(p=>{
+    const id=Number(p.id),cost=purchasePriceDraft.has(id)?purchasePriceDraft.get(id):getPurchaseCost(purchaseProviderId,id);
+    return `<tr><td><span class="product-code">${htmlSafe(productCode(p))}</span></td><td><strong>${htmlSafe(p.name)}</strong></td>
+      <td><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="Sin precio" value="${htmlSafe(cost??'')}" aria-label="Precio proveedor de ${htmlSafe(p.name)}" oninput="changePurchasePrice(${id},this.value)" ${purchasePricesSaving||!purchaseProviderId||!db.providerPricingReady?'disabled':''}></td>
+      <td><input type="number" inputmode="decimal" min="0" step="0.01" value="${Number(p.price||0)}" aria-label="Precio público de ${htmlSafe(p.name)}" onchange="updateProductPrice(${id},this.value)"></td>
+      <td><select aria-label="Unidad de ${htmlSafe(p.name)}" onchange="updateProductUnit(${id},this.value)"><option ${unitOf(p.unit)==='KG'?'selected':''}>KG</option><option ${unitOf(p.unit)==='PZA'?'selected':''}>PZA</option></select></td>
+      <td><div class="catalog-actions"><button class="catalog-edit" type="button" onclick="editProductName(${id})">Editar nombre</button><button class="small-delete" type="button" onclick="deleteProduct(${id})">Eliminar</button></div></td></tr>`;
+  }).join('')||'<tr><td colspan="6">No hay productos que coincidan.</td></tr>';
+  updatePurchasePriceStatus();
 }
 function renderProducts(){
   renderSaleProductOptions();
   renderProductCatalog();
   refreshProductSelects();
 }
-function providerOptions(current='',allowHistorical=false){
-  const list=(db.providers||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));
-  const names=list.map(p=>p.name);
-  if(!names.includes('Sin proveedor'))names.unshift('Sin proveedor');
-  if(allowHistorical&&current&&!names.includes(current))names.push(current);
-  return names.map(name=>`<option value="${htmlSafe(name)}">${htmlSafe(name)}</option>`).join('');
+function realProviders(){return (db.providers||[]).filter(p=>normalizedProductText(p.name)!=='sin proveedor').sort((a,b)=>a.name.localeCompare(b.name,'es'));}
+function defaultOrderProviderId(){
+  const real=realProviders();
+  if(real.some(p=>String(p.id)===purchaseProviderId))return purchaseProviderId;
+  return String(real.find(p=>(db.providerPrices||[]).some(x=>Number(x.providerId)===Number(p.id)))?.id??real[0]?.id??(db.providers||[]).find(p=>normalizedProductText(p.name)==='sin proveedor')?.id??'');
 }
+function providerOptions(historical=''){
+  const list=(db.providers||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  return (list.some(p=>normalizedProductText(p.name)==='sin proveedor')?'':'<option value="">Sin proveedor</option>')+list.map(p=>`<option value="${Number(p.id)}">${htmlSafe(p.name)}</option>`).join('')+(historical?`<option value="__legacy__">${htmlSafe(historical)} (histórico)</option>`:'');
+}
+function selectedOrderProvider(select){const p=(db.providers||[]).find(p=>String(p.id)===select.value);return {providerId:p?.id??null,provider:p?.name??(select.value==='__legacy__'?select.dataset.historical:'Sin proveedor')};}
+function setHistoricalProvider(select,o){const known=(db.providers||[]).some(p=>Number(p.id)===Number(o.providerId));const historical=!known&&o.provider&&o.provider!=='Sin proveedor'?o.provider:'';select.dataset.historical=historical;select.innerHTML=providerOptions(historical);select.value=known?String(o.providerId):historical?'__legacy__':'';}
 function renderProviders(){
   const list=(db.providers||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));
   providersBody.innerHTML=list.map(p=>`<tr><td><strong>${htmlSafe(p.name)}</strong></td><td>${htmlSafe(p.phone||'—')}</td><td><button class="small-delete" type="button" onclick="deleteProvider(${Number(p.id)})">Eliminar</button></td></tr>`).join('')||'<tr><td colspan="3" style="color:var(--muted)">No hay proveedores registrados.</td></tr>';
   const current=orderProvider.value;
-  orderProvider.innerHTML=providerOptions();
-  orderProvider.value=[...orderProvider.options].some(o=>o.value===current)?current:'Sin proveedor';
+  orderProvider.innerHTML=providerOptions(current==='__legacy__'?orderProvider.dataset.historical:'');
+  orderProvider.value=[...orderRows.querySelectorAll('.row-product')].some(x=>x.value)&&[...orderProvider.options].some(o=>o.value===current)?current:defaultOrderProviderId();
   refreshOrderSupplierCosts();
 }
 
@@ -2562,19 +2571,16 @@ let purchasePriceDraft=new Map();
 function getPurchaseCost(providerId,productId){
   return (db.providerPrices||[]).find(p=>Number(p.providerId)===Number(providerId)&&Number(p.productId)===Number(productId))?.cost??null;
 }
-function orderPurchaseCost(providerName,productName){
-  // Nunca utilizar el precio de venta como costo de compra.
-  const providers=(db.providers||[]).filter(p=>p.name===providerName);
-  const product=(db.products||[]).find(p=>p.name===productName);
-  if(providers.length!==1||!product)return '';
-  return getPurchaseCost(providers[0].id,product.id)??'';
+function orderPurchaseCost(providerId,productName){
+  const product=orderProduct(productName);
+  return product&&providerId?getPurchaseCost(providerId,product.id)??'':'';
 }
 function renderProviderPricing(){
   const select=document.getElementById('purchaseProviderSelect');
   if(!select)return;
   const list=(db.providers||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));
   if(!list.some(p=>String(p.id)===purchaseProviderId)){
-    purchaseProviderId=list.length?String(list[0].id):'';
+    purchaseProviderId=defaultOrderProviderId();
     purchasePriceDraft.clear();
   }
   select.innerHTML=list.map(p=>`<option value="${Number(p.id)}">${htmlSafe(p.name)}</option>`).join('')||'<option value="">Registra un proveedor primero</option>';
@@ -2591,21 +2597,7 @@ function changePurchaseProvider(value){
   purchaseProviderId=String(value);purchasePriceDraft.clear();
   renderProviderPricing();
 }
-function renderPurchasePriceRows(){
-  const tbody=document.getElementById('purchasePriceRows');
-  if(!tbody)return;
-  const query=normalizedProductText(document.getElementById('purchaseProductSearch').value).replace(/^#/,'');
-  const products=sortedProducts().filter(p=>!query||(/^\d+$/.test(query)?productCode(p)===query.replace(/^0+(?=\d)/,''):normalizedProductText(p.name).includes(query)));
-  if(!purchaseProviderId||!db.providerPricingReady){
-    tbody.innerHTML='<tr><td colspan="3" style="color:var(--muted)">Selecciona un proveedor con la función habilitada.</td></tr>';
-  }else{
-    tbody.innerHTML=products.map(p=>{
-      const id=Number(p.id),cost=purchasePriceDraft.has(id)?purchasePriceDraft.get(id):getPurchaseCost(purchaseProviderId,id);
-      return `<tr><td><span class="purchase-code">${htmlSafe(productCode(p))}</span></td><td><strong>${htmlSafe(p.name)}</strong></td><td class="purchase-cost-cell"><div class="provider-price-input"><span>$</span><input type="number" inputmode="decimal" min="0" max="9999999999.99" step="0.01" aria-label="Costo por kilo de ${htmlSafe(p.name)}" placeholder="Sin precio" value="${htmlSafe(cost??'')}" oninput="changePurchasePrice(${id},this.value)" ${purchasePricesSaving?'disabled':''}><span>/kg</span></div></td></tr>`;
-    }).join('')||'<tr><td colspan="3" style="color:var(--muted)">No hay productos que coincidan.</td></tr>';
-  }
-  updatePurchasePriceStatus();
-}
+function renderPurchasePriceRows(){renderProductCatalog();}
 function changePurchasePrice(id,value){
   if(purchasePricesSaving||!purchaseProviderId)return;
   const cost=value===''?null:Number(value);
@@ -2658,8 +2650,9 @@ function renderClients(){
   if(typeof clientsBody!=='undefined'){
     clientsBody.innerHTML=db.clients.slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(c=>{
       return `<tr>
-        <td><strong>${c.name}</strong></td>
-        <td><input type="tel" value="${c.phone||''}" placeholder="Agregar teléfono" style="max-width:180px" onchange="updateClientPhone(${c.id},this.value)"></td>
+        <td><strong>${htmlSafe(c.name)}</strong></td>
+        <td><input type="tel" value="${htmlSafe(c.phone||'')}" placeholder="Agregar teléfono" style="max-width:180px" onchange="updateClientPhone(${c.id},this.value)"></td>
+        <td style="min-width:140px;white-space:normal">${htmlSafe(c.address||'Sin dirección')}</td>
         <td><select onchange="updateClientRoute(${c.id},this.value)">
           <option value="" ${!c.route?'selected':''}>Sin ruta</option>
           <option value="monday" ${c.route==='monday'?'selected':''}>Lunes</option>
@@ -2667,7 +2660,7 @@ function renderClients(){
         </select></td>
         <td><button class="btn light" onclick="openEditClient(${c.id})">Editar perfil</button> <button class="small-delete" onclick="deleteClient(${c.id})">Eliminar</button></td>
       </tr>`;
-    }).join('')||`<tr><td colspan="4" style="color:var(--muted)">Todavía no hay clientes registrados.</td></tr>`;
+    }).join('')||`<tr><td colspan="5" style="color:var(--muted)">Todavía no hay clientes registrados.</td></tr>`;
   }
 }
 function toggleNewClientInput(){
@@ -2684,8 +2677,8 @@ async function addClient(){
   const name=clientName.value.trim();
   if(!name)return alert('Escribe el nombre del cliente.');
   try{
-    await apiRequest('createClient',{name,phone:clientPhone.value.trim()});
-    clientName.value='';clientPhone.value='';
+    await apiRequest('createClient',{name,phone:clientPhone.value.trim(),address:clientAddress.value.trim(),route:clientRoute.value});
+    clientName.value='';clientPhone.value='';clientAddress.value='';clientRoute.value='';
     await refreshData('Cliente guardado');
   }catch(e){alert(e.message)}
 }
@@ -2715,21 +2708,26 @@ function renderSummary(){
   summaryContent.innerHTML=`
     <div class="meta-grid">
       <div class="meta"><span>Pedidos guardados</span><strong>${db.orders.length}</strong></div>
-      <div class="meta"><span>Kilos totales</span><strong>${kilos(totalKg)}</strong></div>
+      <div class="meta"><span>Cantidad total</span><strong>${quantitySummary(db.orders.flatMap(o=>o.items))}</strong></div>
       <div class="meta"><span>Total acumulado</span><strong>${money(totalMoney)}</strong></div>
       <div class="meta"><span>Productos registrados</span><strong>${db.products.length}</strong></div>
     </div>`;
-  if(typeof allKg!=='undefined') allKg.textContent=kilos(totalKg);
+  if(typeof allKg!=='undefined') allKg.textContent=quantitySummary(db.orders.flatMap(o=>o.items));
 }
 function renderAll(){renderOrders();renderDetail();renderProducts();renderProviders();renderProviderPricing();renderClients();renderSummary();renderSales();renderMonthly();renderReceivables();renderInventory();renderCloseDay();renderPadrinoRoute();if(typeof reportYear!=='undefined')renderReport()}
 
 async function addProduct(){
   const name=productName.value.trim(),price=Number(productPrice.value||0);
   if(!name)return alert('Escribe el nombre del producto.');
+  if(newPurchaseCost.value!==''&&(!purchaseProviderId||!db.providerPricingReady||Number(newPurchaseCost.value)<0||!Number.isFinite(Number(newPurchaseCost.value))||Number(newPurchaseCost.value)>9999999999.99||Math.abs(Number(newPurchaseCost.value)*100-Math.round(Number(newPurchaseCost.value)*100))>0.0001))return alert('Selecciona un proveedor y escribe un costo válido.');
   if(!Number.isFinite(price)||price<0)return alert('Escribe un precio válido.');
   try{
-    const result=await apiRequest('createProduct',{name,price});
-    productName.value='';productPrice.value='';
+    const result=await apiRequest('createProduct',{name,price,unit:productUnit.value});
+    const costRaw=newPurchaseCost.value;
+    if(costRaw!==''&&purchaseProviderId&&db.providerPricingReady){
+      await apiRequest('saveProviderPrices',{providerId:Number(purchaseProviderId),prices:[{productId:Number(result.id),cost:Number(costRaw)}]});
+    }
+    productName.value='';productPrice.value='';newPurchaseCost.value='';productUnit.value='KG';
     document.getElementById('productCatalogSearch').value='';
     await refreshData('Producto guardado · Código '+(result.code??result.id));
   }catch(e){alert(e.message)}
@@ -2741,6 +2739,11 @@ async function updateProductPrice(id,value){
     await apiRequest('updateProduct',{id,price});
     await refreshData('Precio actualizado');
   }catch(e){alert(e.message)}
+}
+async function updateProductUnit(id,unit){
+  const p=db.products.find(x=>Number(x.id)===Number(id));if(!p||unit===unitOf(p.unit))return;
+  if(!confirm('¿Cambiar unidad a '+unit+'? Los movimientos anteriores conservarán su unidad.')){renderProductCatalog();return;}
+  try{await apiRequest('updateProductUnit',{id,unit});await refreshData('Unidad actualizada');}catch(e){alert(e.message);renderProductCatalog();}
 }
 async function editProductName(id){
   if(!document.body.classList.contains('admin-mode'))return;
@@ -2790,7 +2793,7 @@ async function deleteProvider(id){
 function refreshProductSelects(){
   document.querySelectorAll('.row-product').forEach(sel=>{
     const current=sel.value;
-    sel.innerHTML=productSelectOptions(current);
+    sel.innerHTML='<option value="">Selecciona producto</option>'+productSelectOptions(current);
     if(current)sel.value=current;
   })
 }
@@ -2801,13 +2804,13 @@ closeDayDate.value=new Date().toISOString().slice(0,10);
 monthPicker.value=new Date().toISOString().slice(0,7);
   renderProviders();
   if(!orderRows.children.length){
-    ['Crema','Tocino','Pasta','Pavo','Aros','Yogur','Panela','Oaxaca','Ranchero'].forEach(n=>addOrderRow(n))
+    addOrderRow()
   }
 }
 function addOrderRow(product='',qty='',cost=''){
   const tr=document.createElement('tr');
   tr.innerHTML=`
-    <td><select class="row-product">${productSelectOptions()}</select></td>
+    <td><select class="row-product"><option value="">Selecciona producto</option>${productSelectOptions(product)}</select></td>
     <td><input class="row-qty" type="number" step="0.01" min="0" value="${qty}" placeholder="0"></td>
     <td><input class="row-cost" type="number" step="0.01" min="0" value="${cost}" placeholder="0.00"></td>
     <td class="row-sub">${money(0)}</td>
@@ -2816,10 +2819,12 @@ function addOrderRow(product='',qty='',cost=''){
   if(product)tr.querySelector('.row-product').value=product;
   const sel=tr.querySelector('.row-product');
   const costInput=tr.querySelector('.row-cost');
+  setRowUnit(tr,orderProduct(sel.value)?.unit,'.row-qty');
   tr.dataset.costMode=cost===''?'auto':'manual';
   if(cost==='')costInput.value=orderPurchaseCost(orderProvider.value,sel.value);
   sel.onchange=()=>{
     tr.dataset.costMode='auto';
+    setRowUnit(tr,orderProduct(sel.value)?.unit,'.row-qty');
     costInput.value=orderPurchaseCost(orderProvider.value,sel.value);
     calcNewOrder();
   };
@@ -2840,7 +2845,7 @@ function calcNewOrder(){
   document.querySelectorAll('#orderRows tr').forEach(tr=>{
     const q=Number(tr.querySelector('.row-qty').value||0);
     const c=Number(tr.querySelector('.row-cost').value||0);
-    const s=q*c;total+=s;tr.querySelector('.row-sub').textContent=money(s)
+    const s=Math.round((q*c+Number.EPSILON)*100)/100;total+=s;tr.querySelector('.row-sub').textContent=money(s)
   });
   orderTotal.textContent=money(total);return total
 }
@@ -2852,8 +2857,10 @@ monthPicker.value=new Date().toISOString().slice(0,7);prepareNewOrder();calcNewO
 function orderCostsValid(rowSelector,productSelector,qtySelector,costSelector){
   for(const row of document.querySelectorAll(rowSelector)){
     const qty=Number(row.querySelector(qtySelector).value||0);
-    if(qty<=0)continue;
+    if(qty<0||!Number.isFinite(qty)||Math.abs(qty*1000-Math.round(qty*1000))>0.0001){alert('Revisa la cantidad.');return false;}
+    if(qty===0)continue;
     const product=row.querySelector(productSelector).value;
+    if(unitOf(row.dataset.unit)==='PZA'&&!Number.isInteger(qty)){alert('La cantidad de '+product+' debe ser en piezas enteras.');return false;}
     const cost=row.querySelector(costSelector).value;
     if(!product||cost.trim()===''||!Number.isFinite(Number(cost))||Number(cost)<0){
       alert('Selecciona el producto y escribe su costo de compra. Si el costo es cero, escribe 0.');
@@ -2865,16 +2872,16 @@ function orderCostsValid(rowSelector,productSelector,qtySelector,costSelector){
 async function saveNewOrder(){
   if(!orderCostsValid('#orderRows tr','.row-product','.row-qty','.row-cost'))return;
   const items=[...document.querySelectorAll('#orderRows tr')].map(tr=>({
-    product:tr.querySelector('.row-product').value,
+    product:tr.querySelector('.row-product').value,productId:orderProduct(tr.querySelector('.row-product').value)?.id??null,unit:unitOf(tr.dataset.unit),
     qty:Number(tr.querySelector('.row-qty').value||0),
     cost:Number(tr.querySelector('.row-cost').value||0)
   })).filter(i=>i.qty>0);
-  if(!items.length)return alert('Agrega al menos un producto con kilos.');
+  if(!items.length)return alert('Agrega al menos un producto con cantidad.');
 
   try{
     const result=await apiRequest('createOrder',{
       date:orderDate.value,
-      provider:orderProvider.value||'Sin proveedor',
+      ...selectedOrderProvider(orderProvider),
       notes:orderNotes.value.trim(),
       items
     });
@@ -2893,8 +2900,8 @@ function duplicateOrder(){
   orderDate.value=new Date().toISOString().slice(0,10);
 saleDate.value=new Date().toISOString().slice(0,10);
 monthPicker.value=new Date().toISOString().slice(0,7);
-  orderProvider.value=o.provider;orderNotes.value=o.notes||'';
-  o.items.forEach(i=>addOrderRow(currentProductName(i),i.qty,i.cost));
+  setHistoricalProvider(orderProvider,o);orderNotes.value=o.notes||'';
+  o.items.forEach(i=>addOrderRow(currentProductName(i),i.qty,orderPurchaseCost(orderProvider.value,currentProductName(i))));
   calcNewOrder()
 }
 async function deleteOrder(){
@@ -2923,8 +2930,8 @@ function fillPDF(o){
   pdfDate.textContent=longDate(o.date);
   pdfProvider.textContent=o.provider||'Sin proveedor';
   pdfNotesTop.textContent=o.notes||'Sin notas';
-  pdfItems.innerHTML=o.items.map((i,idx)=>`<tr><td>${String(idx+1).padStart(2,'0')}</td><td><strong>${i.product}</strong></td><td>${kilos(i.qty)}</td><td>${money(i.cost)}</td><td>${money(i.qty*i.cost)}</td></tr>`).join('');
-  pdfKg.textContent=kilos(o.items.reduce((s,i)=>s+i.qty,0));
+  pdfItems.innerHTML=o.items.map((i,idx)=>`<tr><td>${String(idx+1).padStart(2,'0')}</td><td><strong>${i.product}</strong></td><td>${quantityText(i.qty,i.unit)}</td><td>${money(i.cost)}</td><td>${money(i.qty*i.cost)}</td></tr>`).join('');
+  pdfKg.textContent=quantitySummary(o.items);
   pdfTotal.textContent=money(o.total);
   pdfFilenameLine.textContent=todayFilename();
 }
@@ -3056,9 +3063,9 @@ function parseDictatedItems(text){
     for(const alias of aliases){
       const escaped=alias.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
       const patterns=[
-        new RegExp('(\\d+(?:[\\.,]\\d+)?)\\s*(?:kilos?|kg)\\s+(?:de\\s+)?'+escaped+'\\b','i'),
+        new RegExp('(\\d+(?:[\\.,]\\d+)?)\\s*(?:kilos?|kg|piezas?|pzas?)\\s+(?:de\\s+)?'+escaped+'\\b','i'),
         new RegExp('(\\d+(?:[\\.,]\\d+)?)\\s+'+escaped+'\\b','i'),
-        new RegExp(escaped+'\\s+(\\d+(?:[\\.,]\\d+)?)\\s*(?:kilos?|kg)?','i')
+        new RegExp(escaped+'\\s+(\\d+(?:[\\.,]\\d+)?)\\s*(?:kilos?|kg|piezas?|pzas?)?','i')
       ];
 
       for(const rg of patterns){
@@ -3088,8 +3095,8 @@ function findDictatedClient(text){
   if(existing) return {existing:true,client:existing};
 
   const patterns=[
-    /(?:a|al cliente|cliente)\s+([a-zñáéíóúü0-9 ]+?)(?=\s+\d+(?:[.,]\d+)?\s*(?:kilos?|kg)|\s+(?:le\s+)?vendi|\s+compro|\s+compró|$)/i,
-    /(?:le\s+vendi|le\s+vendí)\s+a\s+([a-zñáéíóúü0-9 ]+?)(?=\s+\d+(?:[.,]\d+)?\s*(?:kilos?|kg)|$)/i
+    /(?:a|al cliente|cliente)\s+([a-zñáéíóúü0-9 ]+?)(?=\s+\d+(?:[.,]\d+)?\s*(?:kilos?|kg|piezas?|pzas?)|\s+(?:le\s+)?vendi|\s+compro|\s+compró|$)/i,
+    /(?:le\s+vendi|le\s+vendí)\s+a\s+([a-zñáéíóúü0-9 ]+?)(?=\s+\d+(?:[.,]\d+)?\s*(?:kilos?|kg|piezas?|pzas?)|$)/i
   ];
 
   for(const p of patterns){
@@ -3185,7 +3192,7 @@ function interpretDictation(){
   }
 
   if(items.length){
-    summary.push('Productos: '+items.map(x=>`${x.qty} kg ${x.product.name}`).join(', '));
+    summary.push('Productos: '+items.map(x=>`${quantityText(x.qty,x.product.unit)} ${x.product.name}`).join(', '));
   }else if(isPadrinoMode()||mode!=='payment_only'){
     summary.push('Sin productos identificados; verifica si solo recibiste un abono.');
   }
@@ -3213,6 +3220,7 @@ function addSaleRow(product='',qty=1,price=''){
   const priceInput=tr.querySelector('.sale-row-price');
 
   const initialMatch=findCatalogProduct(product);
+  setRowUnit(tr,initialMatch?.unit,'.sale-row-qty');
   let selectedProductId=initialMatch?.id??null;
   if(initialMatch){
     productInput.value=productDisplay(initialMatch);
@@ -3221,6 +3229,7 @@ function addSaleRow(product='',qty=1,price=''){
 
   function applyBasePrice(){
     const match=findCatalogProduct(productInput.value);
+    setRowUnit(tr,match?.unit,'.sale-row-qty');
     if(match){
       // No sobrescribir el precio que se negoció con este cliente al volver al campo.
       if(match.id!==selectedProductId)priceInput.value=match.price??0;
@@ -3414,6 +3423,7 @@ function collectAutomaticItems(){
     const qty=Number(qtyRaw),price=Number(priceRaw);
     if(qtyRaw===''||priceRaw===''||!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<0||
       Math.abs(qty*1000-Math.round(qty*1000))>0.0001||Math.abs(price*100-Math.round(price*100))>0.0001)throw Error('Completa la cantidad y el precio de cada producto.');
+    if(unitOf(match?.unit)==='PZA'&&!Number.isInteger(qty))throw Error('Escribe piezas enteras para '+match.name);
     items.push({product:match?.name||raw,qty,price});
   }
   return items;
@@ -3556,7 +3566,7 @@ function renderSales(){
     const items=Array.isArray(s.items)&&s.items.length
       ? s.items.map(i=>`<div class="sale-item-row">
           <strong>${i.product}</strong>
-          <span>${i.qty}</span>
+          <span>${quantityText(i.qty,i.unit)}</span>
           <span>${money(i.price)}</span>
           <strong>${money(i.qty*i.price)}</strong>
         </div>`).join('')
@@ -3823,18 +3833,17 @@ function openEditOrder(){
   const o=db.orders.find(x=>x.id===selectedOrderId);
   if(!o)return;
   editOrderDate.value=o.date;
-  editOrderProvider.innerHTML=providerOptions(o.provider,true);
-  editOrderProvider.value=o.provider||'Sin proveedor';
+  setHistoricalProvider(editOrderProvider,o);
   editOrderNotes.value=o.notes||'';
   editOrderRows.innerHTML='';
-  (o.items||[]).forEach(i=>addEditOrderRow(currentProductName(i),i.qty,i.cost));
+  (o.items||[]).forEach(i=>addEditOrderRow(currentProductName(i),i.qty,i.cost,i.unit,i.id));
   calcEditOrderTotal();
   editOrderModal.classList.add('show');
 }
 function closeEditOrder(){editOrderModal.classList.remove('show')}
-function addEditOrderRow(product='',qty='',cost=''){
+function addEditOrderRow(product='',qty='',cost='',unit,originalId){
   const tr=document.createElement('tr');
-  tr.innerHTML=`<td><select class="edit-order-product">${productSelectOptions(product)}</select></td>
+  tr.innerHTML=`<td><select class="edit-order-product"><option value="">Selecciona producto</option>${productSelectOptions(product)}</select></td>
   <td><input class="edit-order-qty" type="number" min="0" step="0.01" value="${qty}"></td>
   <td><input class="edit-order-cost" type="number" min="0" step="0.01" value="${cost}"></td>
   <td class="edit-order-sub">${money(0)}</td>
@@ -3842,12 +3851,22 @@ function addEditOrderRow(product='',qty='',cost=''){
   editOrderRows.appendChild(tr);
   const sel=tr.querySelector('.edit-order-product');
   if(product) sel.value=product;
+  setRowUnit(tr,unit??orderProduct(sel.value)?.unit,'.edit-order-qty');
+  tr.dataset.originalId=originalId??'';tr.dataset.costMode=cost===''?'auto':'manual';
   if(cost==='')tr.querySelector('.edit-order-cost').value=orderPurchaseCost(editOrderProvider.value,sel.value);
   sel.addEventListener('change',()=>{
+    tr.dataset.originalId='';tr.dataset.costMode='auto';setRowUnit(tr,orderProduct(sel.value)?.unit,'.edit-order-qty');
     tr.querySelector('.edit-order-cost').value=orderPurchaseCost(editOrderProvider.value,sel.value);
     calcEditOrderTotal();
   });
+  tr.querySelector('.edit-order-cost').addEventListener('input',()=>{tr.dataset.costMode='manual'});
   tr.querySelectorAll('input').forEach(i=>i.addEventListener('input',calcEditOrderTotal));
+  calcEditOrderTotal();
+}
+function refreshEditOrderSupplierCosts(){
+  const rows=[...document.querySelectorAll('#editOrderRows tr')];
+  const reprice=rows.some(tr=>tr.dataset.costMode==='manual')&&confirm('¿Actualizar las partidas con los costos del nuevo proveedor? Si falta un costo, podrás escribirlo manualmente.');
+  rows.forEach(tr=>{if(reprice||tr.dataset.costMode==='auto'){tr.dataset.costMode='auto';tr.querySelector('.edit-order-cost').value=orderPurchaseCost(editOrderProvider.value,tr.querySelector('.edit-order-product').value);}});
   calcEditOrderTotal();
 }
 function calcEditOrderTotal(){
@@ -3855,7 +3874,7 @@ function calcEditOrderTotal(){
   document.querySelectorAll('#editOrderRows tr').forEach(tr=>{
     const q=Number(tr.querySelector('.edit-order-qty').value||0);
     const c=Number(tr.querySelector('.edit-order-cost').value||0);
-    const sub=q*c; total+=sub;
+    const sub=Math.round((q*c+Number.EPSILON)*100)/100; total+=sub;
     tr.querySelector('.edit-order-sub').textContent=money(sub);
   });
   editOrderTotal.textContent=money(total);
@@ -3864,7 +3883,7 @@ function calcEditOrderTotal(){
 async function saveEditedOrder(){
   if(!orderCostsValid('#editOrderRows tr','.edit-order-product','.edit-order-qty','.edit-order-cost'))return;
   const items=[...document.querySelectorAll('#editOrderRows tr')].map(tr=>({
-    product:tr.querySelector('.edit-order-product').value,
+    product:tr.querySelector('.edit-order-product').value,productId:orderProduct(tr.querySelector('.edit-order-product').value)?.id??null,unit:unitOf(tr.dataset.unit),originalItemId:tr.dataset.originalId?Number(tr.dataset.originalId):null,
     qty:Number(tr.querySelector('.edit-order-qty').value||0),
     cost:Number(tr.querySelector('.edit-order-cost').value||0)
   })).filter(i=>i.product&&i.qty>0);
@@ -3873,7 +3892,7 @@ async function saveEditedOrder(){
     await apiRequest('updateOrder',{
       id:selectedOrderId,
       date:editOrderDate.value,
-      provider:editOrderProvider.value||'Sin proveedor',
+      ...selectedOrderProvider(editOrderProvider),
       notes:editOrderNotes.value.trim(),
       items
     });
@@ -3888,7 +3907,7 @@ function openEditClient(id){
   const c=db.clients.find(x=>x.id===id);if(!c)return;
   editClientId.value=c.id;
   editClientName.value=c.name||'';
-  editClientPhone.value=c.phone||'';
+  editClientPhone.value=c.phone||'';editClientAddress.value=c.address||'';
   editClientRoute.value=c.route||'';
   editClientModal.classList.add('show');
 }
@@ -3901,7 +3920,7 @@ async function saveEditedClient(){
     await apiRequest('updateClientProfile',{
       id,
       name,
-      phone:editClientPhone.value.trim(),
+      phone:editClientPhone.value.trim(),address:editClientAddress.value.trim(),
       route:editClientRoute.value
     });
     closeEditClient();
@@ -3995,7 +4014,7 @@ function renderHistoryMovement(m){
   const status=pending>0?'Crédito pendiente':m.initialPaid<total?'Crédito liquidado':'Pagado';
   const items=(s.items||[]).map(i=>{
     const sub=i.subtotal!=null?Number(i.subtotal):Number(i.qty||0)*Number(i.price||0);
-    return `<div class="client-history-item"><span><strong>${htmlSafe(i.product)}</strong><small>${Number(i.qty||0).toLocaleString('es-MX',{maximumFractionDigits:3})} kg × ${money(i.price)}</small></span><b>${money(sub)}</b></div>`;
+    return `<div class="client-history-item"><span><strong>${htmlSafe(i.product)}</strong><small>${quantityText(i.qty,i.unit)} × ${money(i.price)}</small></span><b>${money(sub)}</b></div>`;
   }).join('');
   return `<article class="client-history-movement">
     <div class="client-history-line">
@@ -4126,7 +4145,7 @@ function openCreditDetail(clientId){
     const detailRows=(s.items||[]).map(i=>`
       <div class="sale-breakdown-row">
         <strong>${i.product}</strong>
-        <span>${Number(i.qty||0).toLocaleString('es-MX',{maximumFractionDigits:3})}</span>
+        <span>${quantityText(i.qty,i.unit)}</span>
         <span>${money(i.price)}</span>
         <strong>${money(Number(i.qty||0)*Number(i.price||0))}</strong>
       </div>`).join('');
@@ -4307,7 +4326,7 @@ function renderDayMovements(date,sales){
   if(!el||!button)return;
   button.disabled=sales.length+payments.length===0;
   const saleRows=sales.map(s=>`<div class="cleanup-card"><div><strong>${htmlSafe(s.client||s.concept||'Cliente')} · Venta #${Number(s.id)} · ${money(s.amount)}</strong>
-    <small>${(s.items||[]).map(i=>htmlSafe(i.product)+' · '+kilos(i.qty)).join('; ')||'Sin detalle de productos'}</small><small>Pagado: ${money(s.paidAmount)} · Pendiente: ${money(s.pendingAmount)}</small></div>
+    <small>${(s.items||[]).map(i=>htmlSafe(i.product)+' · '+quantityText(i.qty,i.unit)).join('; ')||'Sin detalle de productos'}</small><small>Pagado: ${money(s.paidAmount)} · Pendiente: ${money(s.pendingAmount)}</small></div>
     <button class="cleanup-action" type="button" onclick="openDayCleanup('sale',${Number(s.id)})">Eliminar venta</button></div>`);
   const paymentRows=payments.map(p=>{
     const sale=(db.sales||[]).find(s=>String(s.id)===String(p.saleId));
@@ -4368,18 +4387,18 @@ function normProductName(v){
 function buildAutomaticInventory(){
   const map={};
 
-  function ensure(name){
-    const key=normProductName(name);
+  function ensure(name,unit){
+    const key=normProductName(name)+'|'+unitOf(unit);
     if(!key) return null;
     if(!map[key]){
-      map[key]={key,name:String(name).trim(),purchased:0,sold:0,lastCost:0,lastCostDate:''};
+      map[key]={key,name:String(name).trim(),unit:unitOf(unit),purchased:0,sold:0,lastCost:0,lastCostDate:''};
     }
     return map[key];
   }
 
   db.orders.forEach(order=>{
     (order.items||[]).forEach(i=>{
-      const row=ensure(currentProductName(i));
+      const row=ensure(currentProductName(i),i.unit);
       if(!row) return;
       row.purchased += Number(i.qty||0);
       const date=order.date||'';
@@ -4392,13 +4411,13 @@ function buildAutomaticInventory(){
 
   actualSales().forEach(sale=>{
     (sale.items||[]).forEach(i=>{
-      const row=ensure(currentProductName(i));
+      const row=ensure(currentProductName(i),i.unit);
       if(!row) return;
       row.sold += Number(i.qty||0);
     });
   });
 
-  db.products.forEach(p=>ensure(p.name));
+  db.products.forEach(p=>ensure(p.name,p.unit));
 
   return Object.values(map).map(x=>({
     ...x,
@@ -4414,9 +4433,9 @@ function renderInventory(){
   const available=rows.reduce((sum,x)=>sum+x.available,0);
   const value=rows.reduce((sum,x)=>sum+Math.max(0,x.value),0);
 
-  invPurchasedKg.textContent=kilos(purchased);
-  invSoldKg.textContent=kilos(sold);
-  invTotalKg.textContent=kilos(available);
+  invPurchasedKg.textContent=quantitySummary(rows.map(x=>({qty:x.purchased,unit:x.unit})));
+  invSoldKg.textContent=quantitySummary(rows.map(x=>({qty:x.sold,unit:x.unit})));
+  invTotalKg.textContent=quantitySummary(rows.map(x=>({qty:x.available,unit:x.unit})));
   invValue.textContent=money(value);
 
   inventoryBody.innerHTML=rows.map(x=>{
@@ -4426,9 +4445,9 @@ function renderInventory(){
     else if(x.available<5){status='Bajo';cls='danger'}
     return `<tr>
       <td><strong>${x.name}</strong></td>
-      <td>${kilos(x.purchased)}</td>
-      <td>${kilos(x.sold)}</td>
-      <td><strong>${kilos(x.available)}</strong></td>
+      <td>${quantityText(x.purchased,x.unit)}</td>
+      <td>${quantityText(x.sold,x.unit)}</td>
+      <td><strong>${quantityText(x.available,x.unit)}</strong></td>
       <td>${x.lastCost?money(x.lastCost):'—'}</td>
       <td><span class="badge ${cls}">${status}</span></td>
     </tr>`;
@@ -4474,11 +4493,11 @@ function renderCloseDay(){
   closeClients.textContent=clientSet.size;
 
   const clients=aggregateClients(sales);
-  const products=aggregateProducts(sales).sort((a,b)=>b.qty-a.qty);
+  const products=aggregateProducts(sales).sort((a,b)=>b.revenue-a.revenue);
   closeTop.innerHTML=`
     <div class="client-mini"><span>Cliente que más compró</span><strong>${clients[0]?.name||'—'}</strong></div>
-    <div class="client-mini" style="margin-top:8px"><span>Producto más vendido</span><strong>${products[0]?.name||'—'}</strong></div>`;
-  closeProducts.innerHTML=products.slice(0,5).map((x,i)=>`<div class="rank-row"><div class="rank-num">${i+1}</div><div class="rank-main"><strong>${x.name}</strong><small>${x.qty.toLocaleString('es-MX',{maximumFractionDigits:2})} vendidos</small></div><div class="rank-value">${money(x.revenue)}</div></div>`).join('')||'<div style="color:var(--muted)">Sin ventas.</div>';
+    <div class="client-mini" style="margin-top:8px"><span>Producto con mayor venta ($)</span><strong>${products[0]?.name||'—'}</strong></div>`;
+  closeProducts.innerHTML=products.slice(0,5).map((x,i)=>`<div class="rank-row"><div class="rank-num">${i+1}</div><div class="rank-main"><strong>${x.name}</strong><small>${quantityText(x.qty,x.unit)} vendidos</small></div><div class="rank-value">${money(x.revenue)}</div></div>`).join('')||'<div style="color:var(--muted)">Sin ventas.</div>';
 }
 
 function setupReportFilters(){
@@ -4508,8 +4527,8 @@ function aggregateClients(sales){
     map[name].total+=Number(s.amount||0);
     map[name].count++;
     (s.items||[]).forEach(i=>{
-      const product=currentProductName(i);
-      if(!map[name].items[product])map[name].items[product]={qty:0,revenue:0};
+      const product=currentProductName(i)+'|'+unitOf(i.unit);
+      if(!map[name].items[product])map[name].items[product]={name:currentProductName(i),unit:unitOf(i.unit),qty:0,revenue:0};
       map[name].items[product].qty+=Number(i.qty||0);
       map[name].items[product].revenue+=Number(i.qty||0)*Number(i.price||0);
     });
@@ -4519,10 +4538,10 @@ function aggregateClients(sales){
 function aggregateProducts(sales){
   const map={};
   sales.filter(s=>!isOpeningBalance(s)).forEach(s=>(s.items||[]).forEach(i=>{
-    const name=currentProductName(i);
-    if(!map[name])map[name]={name,qty:0,revenue:0};
-    map[name].qty+=Number(i.qty||0);
-    map[name].revenue+=Number(i.qty||0)*Number(i.price||0);
+    const name=currentProductName(i),key=name+'|'+unitOf(i.unit);
+    if(!map[key])map[key]={name,unit:unitOf(i.unit),qty:0,revenue:0};
+    map[key].qty+=Number(i.qty||0);
+    map[key].revenue+=Number(i.qty||0)*Number(i.price||0);
   }));
   return Object.values(map);
 }
@@ -4531,8 +4550,8 @@ function rankRows(data,type){
   return data.slice(0,5).map((x,idx)=>{
     const main=type==='client'
       ? `<strong>${x.name}</strong><small>${x.count} compra${x.count===1?'':'s'}</small>`
-      : `<strong>${x.name}</strong><small>${type==='qty'?x.qty.toLocaleString('es-MX',{maximumFractionDigits:2})+' vendidos':money(x.revenue)}</small>`;
-    const val=type==='client'?money(x.total):(type==='qty'?x.qty.toLocaleString('es-MX',{maximumFractionDigits:2}):money(x.revenue));
+      : `<strong>${x.name}</strong><small>${type==='qty'?quantityText(x.qty,x.unit)+' vendidos':money(x.revenue)}</small>`;
+    const val=type==='client'?money(x.total):(type==='qty'?quantityText(x.qty,x.unit):money(x.revenue));
     return `<div class="rank-row"><div class="rank-num">${idx+1}</div><div class="rank-main">${main}</div><div class="rank-value">${val}</div></div>`;
   }).join('');
 }
@@ -4546,7 +4565,7 @@ function renderReport(){
   const ordersTotal=orders.reduce((sum,o)=>sum+Number(o.total||0),0);
   const clients=aggregateClients(sales);
   const products=aggregateProducts(sales);
-  const byQty=products.slice().sort((a,b)=>b.qty-a.qty);
+  const byQty=products.slice().sort((a,b)=>a.unit.localeCompare(b.unit)||b.qty-a.qty);
   const byRevenue=products.slice().sort((a,b)=>b.revenue-a.revenue);
 
   reportSalesTotal.textContent=money(salesTotal);
@@ -4554,15 +4573,15 @@ function renderReport(){
   reportAvgTicket.textContent=money(sales.length?salesTotal/sales.length:0);
   reportTopClient.textContent=clients[0]?.name||'—';
   reportTopClientAmount.textContent=clients[0]?money(clients[0].total):'$0.00';
-  reportTopProduct.textContent=byQty[0]?.name||'—';
-  reportTopProductQty.textContent=byQty[0]?`${byQty[0].qty.toLocaleString('es-MX',{maximumFractionDigits:2})} vendidos`:'0';
+  reportTopProduct.textContent=byRevenue[0]?.name||'—';
+  reportTopProductQty.textContent=byRevenue[0]?`${quantityText(byRevenue[0].qty,byRevenue[0].unit)} vendidos`:'0';
 
   reportFinanceSales.textContent=money(salesTotal);
   reportFinanceOrders.textContent=money(ordersTotal);
   reportGross.textContent=money(salesTotal-ordersTotal);
 
   reportClientsRanking.innerHTML=rankRows(clients,'client');
-  reportProductsRanking.innerHTML=rankRows(byQty,'qty');
+  reportProductsRanking.innerHTML=['KG','PZA'].map(u=>{const list=byQty.filter(x=>x.unit===u);return list.length?'<h4 style="margin:12px 0 4px">'+u+'</h4>'+rankRows(list,'qty'):''}).join('')||rankRows([],'qty');
   reportProductRevenue.innerHTML=rankRows(byRevenue,'revenue');
 
   const prev=reportClientSelect.value;
@@ -4582,7 +4601,7 @@ function renderClientInsight(){
   }
   const products=Object.entries(c.items)
     .map(([name,v])=>({name,...v}))
-    .sort((a,b)=>b.qty-a.qty);
+    .sort((a,b)=>b.revenue-a.revenue);
   const favorite=products[0];
   reportClientInsight.innerHTML=`
     <div class="client-insight-grid">
@@ -4590,8 +4609,8 @@ function renderClientInsight(){
       <div class="client-mini"><span>Número de compras</span><strong>${c.count}</strong></div>
       <div class="client-mini"><span>Ticket promedio</span><strong>${money(c.count?c.total/c.count:0)}</strong></div>
     </div>
-    <div style="margin-bottom:8px"><strong>Lo que más compra:</strong> ${favorite?favorite.name+' · '+favorite.qty.toLocaleString('es-MX',{maximumFractionDigits:2}):'—'}</div>
-    ${products.slice(0,5).map((p,i)=>`<div class="rank-row"><div class="rank-num">${i+1}</div><div class="rank-main"><strong>${p.name}</strong><small>${p.qty.toLocaleString('es-MX',{maximumFractionDigits:2})} vendidos</small></div><div class="rank-value">${money(p.revenue)}</div></div>`).join('')}
+    <div style="margin-bottom:8px"><strong>Mayor importe comprado:</strong> ${favorite?favorite.name+' · '+quantityText(favorite.qty,favorite.unit):'—'}</div>
+    ${products.slice(0,5).map((p,i)=>`<div class="rank-row"><div class="rank-num">${i+1}</div><div class="rank-main"><strong>${p.name}</strong><small>${quantityText(p.qty,p.unit)} vendidos</small></div><div class="rank-value">${money(p.revenue)}</div></div>`).join('')}
   `;
 }
 function renderReportTrend(){
