@@ -129,12 +129,47 @@ function validateCleanupRequest(b){
   return {id,scope,clientId,saleId,snapshot};
 }
 
+function validateDayCleanup(b){
+  const id=String(b.requestId||''),scope=String(b.scope||''),date=String(b.date||'');
+  const parseId=v=>{if(v==null)return null;const n=Number(v);if(!Number.isSafeInteger(n)||n<1)throw Error('Identificador inválido.');return n;};
+  const parsed=new Date(date+'T12:00:00Z');
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||
+    !['day','sale','payment'].includes(scope)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(parsed.getTime())||parsed.toISOString().slice(0,10)!==date)throw Error('Solicitud inválida.');
+  const targetId=parseId(b.targetId);
+  if((scope==='day')!==(targetId===null))throw Error('Selecciona correctamente el movimiento.');
+  if(b.confirmation!==(scope==='day'?'REINICIAR DIA':'ELIMINAR'))throw Error('Escribe la confirmación indicada.');
+  const snapshot=b.snapshot;
+  if(!snapshot||!Array.isArray(snapshot.sales)||!Array.isArray(snapshot.payments)||(!snapshot.sales.length&&!snapshot.payments.length))throw Error('No hay movimientos seleccionados.');
+  for(const x of [...snapshot.sales,...snapshot.payments]){
+    if(!x||parseId(x.id)==null||!/^\d{4}-\d{2}-\d{2}$/.test(String(x.date)))throw Error('Movimientos inválidos.');
+  }
+  return {id,scope,date,targetId,snapshot};
+}
+
 export default async function handler(req,res){
   try{
     if(req.method==='GET'){res.setHeader('Cache-Control','no-store');return res.status(200).json(await getData())}
     if(req.method!=='POST') return res.status(405).json({ok:false,error:'Método no permitido'});
     const b=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     const a=b.action;
+
+    if(a==='cleanupDay'){
+      res.setHeader('Cache-Control','no-store');
+      const authorized=cleanupKeyMatches(b.adminKey);
+      if(authorized===null)return res.status(503).json({ok:false,rejected:true,error:'Falta configurar MEMO_ADMIN_KEY en Vercel y desplegar de nuevo.'});
+      if(!authorized)return res.status(403).json({ok:false,rejected:true,error:'Clave de limpieza incorrecta.'});
+      let v;
+      try{v=validateDayCleanup(b)}catch(e){return res.status(400).json({ok:false,rejected:true,error:e.message})}
+      try{
+        const rows=await sql`SELECT memo_cleanup_day(${v.id}::uuid,${v.scope}::text,${v.date}::date,${v.targetId}::bigint,${JSON.stringify(v.snapshot)}::jsonb) AS result`;
+        const result=rows[0]?.result;
+        if(!result)throw Error('No se pudo confirmar la limpieza.');
+        return res.status(200).json(typeof result==='string'?JSON.parse(result):result);
+      }catch(e){
+        if(e.code==='P0001')return res.status(409).json({ok:false,rejected:true,error:e.message});
+        throw e;
+      }
+    }
 
     if(a==='cleanupCredits'){
       res.setHeader('Cache-Control','no-store');
