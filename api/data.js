@@ -1,4 +1,5 @@
 import { neon } from '@neondatabase/serverless';
+import { randomUUID } from 'node:crypto';
 
 const connectionString=process.env.STORAGE_URL||process.env.DATABASE_URL||process.env.POSTGRES_URL;
 if(!connectionString) throw new Error('No se encontró la conexión de Neon.');
@@ -32,7 +33,7 @@ function dateOnly(value){
 async function getData(){
   const [clients,products,providers,orders,orderItems,sales,saleItems,payments]=await Promise.all([
     sql`SELECT id,name,phone,route FROM clients ORDER BY name`,
-    sql`SELECT id,name,sale_price,active FROM products WHERE active=TRUE ORDER BY name`,
+    sql`SELECT id,code,name,sale_price,active FROM products WHERE active=TRUE ORDER BY name`,
     sql`SELECT id,name,phone FROM providers ORDER BY name`,
     sql`SELECT id,order_date,provider_id,provider_name,notes,total FROM orders ORDER BY order_date DESC,id DESC`,
     sql`SELECT id,order_id,product_id,product_name,quantity_kg,unit_cost,subtotal FROM order_items ORDER BY id`,
@@ -48,7 +49,7 @@ async function getData(){
   return {
     ok:true,
     clients:clients.map(c=>({id:Number(c.id),name:c.name,phone:c.phone||'',route:c.route||''})),
-    products:products.map(p=>({id:Number(p.id),name:p.name,price:num(p.sale_price)})),
+    products:products.map(p=>({id:Number(p.id),code:Number(p.code),name:p.name,price:num(p.sale_price)})),
     providers:providers.map(p=>({id:Number(p.id),name:p.name,phone:p.phone||''})),
     orders:orders.map(o=>({id:Number(o.id),date:dateOnly(o.order_date),providerId:o.provider_id?Number(o.provider_id):null,provider:o.provider_name||'Sin proveedor',notes:o.notes||'',total:num(o.total),items:oi.get(Number(o.id))||[]})),
     sales:sales.map(s=>({id:Number(s.id),date:dateOnly(s.sale_date),clientId:s.client_id?Number(s.client_id):null,client:s.client_name,concept:s.client_name,paymentStatus:s.payment_status,amount:num(s.total),paidAmount:num(s.paid_amount),pendingAmount:num(s.pending_amount),note:s.notes||'',items:si.get(Number(s.id))||[]})),
@@ -64,6 +65,39 @@ async function ensureClient(name,route=''){
   const valid=['monday','tuesday'].includes(route)?route:null;
   r=await sql`INSERT INTO clients(name,route) VALUES(${name},${valid}) RETURNING id`;
   return Number(r[0].id);
+}
+
+function validateVisitRequest(b){
+  const id=String(b.requestId||'');
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))throw new Error('Identificador del movimiento inválido.');
+  const clientId=b.clientId==null||b.clientId===''?null:Number(b.clientId);
+  if(clientId!==null&&(!Number.isSafeInteger(clientId)||clientId<1))throw new Error('Cliente inválido.');
+  const date=String(b.date||'');
+  const parsedDate=new Date(date+'T12:00:00Z');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==date)throw new Error('Fecha inválida.');
+  if(b.received==null||String(b.received).trim()==='')throw new Error('Escribe el monto recibido, incluso si es 0.');
+  const received=Number(b.received);
+  if(!Number.isFinite(received)||received<0||received>999999999999.99||Math.abs(received*100-Math.round(received*100))>0.0001)throw new Error('Monto recibido inválido.');
+  if(!Array.isArray(b.items)||b.items.length>200)throw new Error('Lista de productos inválida.');
+  const items=b.items.map(i=>{
+    const product=String(i?.product||'').trim(),qty=Number(i?.qty),price=Number(i?.price);
+    if(!product||!Number.isFinite(qty)||qty<=0||qty>999999999.999||Math.abs(qty*1000-Math.round(qty*1000))>0.0001||
+      i?.price==null||String(i.price).trim()===''||!Number.isFinite(price)||price<0||price>9999999999.99||Math.abs(price*100-Math.round(price*100))>0.0001)throw new Error('Revisa la cantidad y el precio de los productos.');
+    return {product,qty,price};
+  });
+  if(!items.length&&received===0)throw new Error('Agrega mercancía o escribe un monto recibido.');
+  return {id,clientId,date,received,items,name:String(b.client||b.newClientName||'').trim(),route:String(b.newClientRoute||''),note:String(b.note||'')};
+}
+async function registerVisit(v,capOverpay=false){
+  // Una sola llamada SQL: PostgreSQL confirma o revierte todas las operaciones juntas.
+  const rows=await sql`SELECT memo_register_visit(
+    ${v.id}::uuid,${v.clientId}::bigint,${v.name}::text,${v.route}::text,
+    ${v.date}::date,${v.received}::numeric,${JSON.stringify(v.items)}::jsonb,
+    ${v.note}::text,${capOverpay}::boolean
+  ) AS result`;
+  const result=rows[0]?.result;
+  if(!result)throw new Error('No se pudo confirmar el movimiento.');
+  return typeof result==='string'?JSON.parse(result):result;
 }
 
 export default async function handler(req,res){
@@ -96,7 +130,12 @@ export default async function handler(req,res){
     }
     if(a==='deleteClient'){await sql`DELETE FROM clients WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
 
-    if(a==='createProduct'){const name=String(b.name||'').trim();const price=num(b.price);const r=await sql`INSERT INTO products(name,sale_price,active) VALUES(${name},${price},TRUE) ON CONFLICT(name) DO UPDATE SET sale_price=EXCLUDED.sale_price,active=TRUE,updated_at=NOW() RETURNING id`;return res.status(200).json({ok:true,id:Number(r[0].id)})}
+    if(a==='createProduct'){
+      const name=String(b.name||'').trim(),price=num(b.price);
+      if(!name || !Number.isFinite(price) || price<0) throw new Error('Escribe un nombre y un precio válido.');
+      const r=await sql`INSERT INTO products(name,sale_price,active) VALUES(${name},${price},TRUE) ON CONFLICT(name) DO UPDATE SET sale_price=EXCLUDED.sale_price,active=TRUE,updated_at=NOW() RETURNING id,code`;
+      return res.status(200).json({ok:true,id:Number(r[0].id),code:Number(r[0].code)});
+    }
     if(a==='updateProduct'){await sql`UPDATE products SET sale_price=${num(b.price)},updated_at=NOW() WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
     if(a==='deleteProduct'){await sql`UPDATE products SET active=FALSE,updated_at=NOW() WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
     if(a==='createProvider'){const r=await sql`INSERT INTO providers(name,phone) VALUES(${String(b.name||'')},${String(b.phone||'')}) RETURNING id`;return res.status(200).json({ok:true,id:Number(r[0].id)})}
@@ -149,6 +188,18 @@ export default async function handler(req,res){
 
     if(a==='deleteOrder'){await sql`DELETE FROM orders WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
 
+    if(a==='createVisit'){
+      let visit;
+      try{visit=validateVisitRequest(b)}catch(e){return res.status(400).json({ok:false,rejected:true,error:e.message})}
+      try{
+        return res.status(200).json(await registerVisit(visit));
+      }catch(e){
+        // Una excepción de validación de la función revierte la transacción.
+        if(e.code==='P0001')return res.status(400).json({ok:false,rejected:true,error:e.message});
+        throw e;
+      }
+    }
+
     if(a==='createSale'){
       const items=Array.isArray(b.items)?b.items:[];let clientId=b.clientId?Number(b.clientId):null;const client=String(b.client||b.newClientName||'').trim();
       if(!clientId) clientId=await ensureClient(client,String(b.newClientRoute||''));
@@ -162,12 +213,17 @@ export default async function handler(req,res){
     }
 
     if(a==='createPayment'){
-      const clientId=Number(b.clientId||0);let amount=num(b.amount);const date=String(b.date||new Date().toISOString().slice(0,10));const note=String(b.note||'');
-      const open=await sql`SELECT id,pending_amount FROM sales WHERE client_id=${clientId} AND pending_amount>0 ORDER BY sale_date ASC,id ASC`;
-      if(!open.length) throw new Error('Este cliente no tiene saldo pendiente.');
-      amount=Math.min(amount,open.reduce((s,r)=>s+num(r.pending_amount),0));let rem=amount,applied=0;
-      for(const s of open){if(rem<=0)break;const x=Math.min(num(s.pending_amount),rem),np=Math.max(0,num(s.pending_amount)-x);await sql`UPDATE sales SET pending_amount=${np},paid_amount=paid_amount+${x},payment_status=${np<=0?'paid':'partial'},updated_at=NOW() WHERE id=${Number(s.id)}`;await sql`INSERT INTO payments(client_id,sale_id,payment_date,amount,notes) VALUES(${clientId},${Number(s.id)},${date},${x},${note})`;rem-=x;applied+=x}
-      return res.status(200).json({ok:true,applied});
+      // Conserva el flujo del administrador y su tope al saldo, pero utiliza
+      // la misma operación atómica para evitar competir con los abonos de ruta.
+      let visit;
+      try{
+        visit=validateVisitRequest({requestId:randomUUID(),clientId:b.clientId,
+          date:b.date||new Date().toISOString().slice(0,10),received:b.amount,
+          items:[],note:b.note||''});
+        if(!visit.clientId||visit.received<=0)throw new Error('Selecciona un cliente y un monto de abono válido.');
+      }catch(e){return res.status(400).json({ok:false,rejected:true,error:e.message})}
+      try{return res.status(200).json(await registerVisit(visit,true))}
+      catch(e){if(e.code==='P0001')return res.status(400).json({ok:false,rejected:true,error:e.message});throw e;}
     }
 
     return res.status(400).json({ok:false,error:'Acción no reconocida.'});
