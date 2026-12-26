@@ -1168,6 +1168,94 @@ body.padrino-mode #sales .auto-flow{display:none}
 }
 
 </style>
+
+<style>
+#products .catalog-search{margin-top:22px}
+#products .catalog-search input{width:100%;max-width:460px}
+#products .product-code-table{margin-top:12px;min-width:0}
+#products .product-code{display:inline-flex;align-items:center;justify-content:center;min-width:36px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--cream);color:var(--green);font-variant-numeric:tabular-nums;font-weight:800}
+#products .product-code-price{display:flex;align-items:center;gap:6px}
+#products .product-code-price input{width:100%;max-width:120px;min-width:0}
+@media(max-width:600px){
+  #products .product-code-table,#products .product-code-table tbody{display:block;width:100%}
+  #products .product-code-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #products .product-code-table tbody tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+  #products .product-code-table td{padding:0;border:0;min-width:0}
+  #products .product-code-table .product-name{grid-column:2 / 4;font-size:16px;overflow-wrap:anywhere}
+  #products .product-code-table .product-price-cell{grid-column:1 / 3;grid-row:2}
+  #products .product-code-table .product-actions{grid-column:3;justify-self:end;grid-row:2}
+  #products .product-code-price{min-width:0}
+  #products .product-code-price input{max-width:100px}
+  #products .product-code-table .catalog-empty{grid-column:1 / 4}
+}
+</style>
+<style>
+.today-route-row.route-client-button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);grid-template-columns:minmax(0,1fr) auto auto;padding:14px 2px;min-height:68px;border-radius:0;gap:8px}
+.today-route-row.route-client-button:hover,.today-route-row.route-client-button:focus-visible{background:var(--cream)}
+.route-client-button strong{overflow-wrap:anywhere}
+.route-client-button .route-chevron{color:var(--green);font-size:22px;line-height:1}
+#selectedClientHistory[hidden]{display:none}
+.client-history-panel{border:1px solid var(--line);background:var(--cream);border-radius:14px;padding:14px;margin:14px 0 6px}
+.client-history-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.client-history-head h3{margin:0;font-size:18px;color:var(--green)}
+.client-history-head .btn{min-height:44px;font-size:14px}
+.client-history-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.client-history-stat{border:1px solid var(--line);border-radius:10px;background:var(--white);padding:12px;min-width:0}
+.client-history-stat span{display:block;color:var(--muted);font-size:13px;font-weight:700;line-height:1.3}
+.client-history-stat strong{display:block;margin-top:5px;font-size:clamp(17px,3vw,24px);color:var(--green);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.client-history-stat.debt strong{color:var(--red)}
+.client-history-list{display:grid;gap:8px}
+.client-history-movement{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.client-history-line{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.client-history-line strong{font-size:15px;overflow-wrap:anywhere}
+.client-history-line small{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+.client-history-value{font-weight:850;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
+.client-history-movement.payment .client-history-value{color:var(--green)}
+.client-history-balance{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;margin-top:9px;color:var(--muted)}
+.client-history-balance b{color:var(--text)}
+.client-history-balance .pending{color:var(--red)}
+.client-history-details{margin-top:9px;border-top:1px solid var(--line);padding-top:7px}
+.client-history-details summary{cursor:pointer;color:var(--green);font-weight:750;font-size:14px;min-height:36px;padding:7px 0}
+.client-history-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.client-history-item span{overflow-wrap:anywhere}
+.client-history-item small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.client-history-note{color:var(--muted);font-size:13px;overflow-wrap:anywhere;margin-top:7px}
+.client-history-empty{padding:14px 0;color:var(--muted);font-size:14px}
+.client-history-dialog{box-sizing:border-box;width:min(720px,calc(100% - 24px));max-height:calc(100% - 24px);max-height:calc(100dvh - 24px);overflow:auto;border:1px solid var(--line);background:var(--white);color:var(--text);border-radius:16px;padding:0;margin:auto}
+.client-history-dialog::backdrop{background:rgba(15,30,22,.58)}
+.client-history-dialog .history-dialog-head{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--white);padding:14px 16px;border-bottom:1px solid var(--line)}
+.history-dialog-head h2{font-size:20px;margin:0;color:var(--green);overflow-wrap:anywhere}
+.history-dialog-head p{margin:3px 0 0;font-size:13px;color:var(--muted)}
+.history-dialog-head .history-close{height:44px;width:44px;flex:none;border:1px solid var(--line);border-radius:10px;background:var(--cream);color:var(--green);font-size:24px}
+#clientHistoryDialogBody{padding:14px 16px 18px}
+.history-list-label{font-size:14px;font-weight:800;color:var(--muted);margin:12px 0 8px}
+@media(max-width:480px){
+ .client-history-panel{padding:11px}
+ .client-history-stat{padding:10px}
+ .client-history-stat strong{font-size:18px}
+ .client-history-movement{padding:10px}
+ #clientHistoryDialogBody{padding:12px}
+ .client-history-head .btn{width:100%}
+}
+</style>
+<style>
+.padrino-auto-summary,.padrino-amount-help{display:none}
+body.padrino-mode #salePaymentTypeWrap,body.padrino-mode #movementHelp,body.padrino-mode #paymentOnlyHint{display:none!important}
+body.padrino-mode #salePaymentFields{grid-template-columns:minmax(0,1fr)}
+body.padrino-mode #salePaidWrap{display:block!important}
+body.padrino-mode #salePaidAmount{font-size:23px;font-weight:800;min-height:56px;max-width:420px}
+body.padrino-mode .padrino-amount-help{display:block;color:var(--muted);font-size:14px;line-height:1.4;margin-top:6px}
+body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--line);border-radius:14px;background:var(--cream);padding:14px;margin:14px 0 8px}
+.padrino-auto-summary h3{margin:0 0 9px;font-size:17px;color:var(--green)}
+.auto-account-row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:7px 0;font-size:15px;color:var(--muted)}
+.auto-account-row strong{color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.auto-account-result{border-top:1px solid var(--line);margin-top:6px;padding-top:12px;font-size:18px;font-weight:800;color:var(--text)}
+.auto-account-result strong{color:var(--green);font-size:23px}
+.auto-account-result.pending strong{color:var(--red)}
+.auto-account-warning{font-size:13px;color:var(--red);margin-top:7px}
+.auto-account-warning[hidden]{display:none!important}
+#saveSaleButton:disabled{opacity:.6;cursor:wait}
+</style>
 </head>
 <body>
 <div class="role-gate" id="roleGate">
@@ -1327,7 +1415,7 @@ body.padrino-mode #sales .auto-flow{display:none}
 
           <div id="dictationPreview" class="dictation-preview"></div>
 
-          <div class="dictation-help">
+          <div id="dictationModeHelp" class="dictation-help">
             Entiende frases como <strong>pagado</strong>, <strong>a crédito</strong>, <strong>pago parcial</strong>,
             <strong>abono</strong>, <strong>ruta lunes</strong> y <strong>ruta martes</strong>.
             Revisa los datos antes de guardar.
@@ -1342,7 +1430,7 @@ body.padrino-mode #sales .auto-flow{display:none}
             <div>
               <label>Cliente</label>
               <select id="saleClientSelect" onchange="toggleNewClientInput()"></select>
-              <input id="saleNewClient" placeholder="Nombre del cliente nuevo" style="display:none;margin-top:8px">
+              <input id="saleNewClient" oninput="renderAutoTotals()" placeholder="Nombre del cliente nuevo" style="display:none;margin-top:8px">
               <div id="saleNewClientRouteWrap" class="route-new-client">
                 <label style="margin-top:8px">Ruta</label>
                 <select id="saleNewClientRoute">
@@ -1354,8 +1442,10 @@ body.padrino-mode #sales .auto-flow{display:none}
             </div>
           </div>
 
-          <div class="form-grid" style="margin-top:12px">
-            <div>
+          <section id="selectedClientHistory" class="client-history-panel" hidden aria-label="Historial del cliente"></section>
+
+          <div id="salePaymentFields" class="form-grid" style="margin-top:12px">
+            <div id="salePaymentTypeWrap">
               <label>Tipo de movimiento</label>
               <select id="salePaymentStatus" onchange="toggleSalePaymentFields()">
                 <option value="paid">Pagado</option>
@@ -1366,7 +1456,8 @@ body.padrino-mode #sales .auto-flow{display:none}
             </div>
             <div id="salePaidWrap" style="display:none">
               <label id="salePaidLabel">Monto recibido</label>
-              <input id="salePaidAmount" type="number" min="0" step="0.01" placeholder="0.00">
+              <input id="salePaidAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" oninput="renderAutoTotals()">
+              <div class="padrino-amount-help">Escribe 0 si no recibiste dinero. Si solo recibiste un abono, deja los productos vacíos.</div>
             </div>
           </div>
 
@@ -1415,8 +1506,17 @@ body.padrino-mode #sales .auto-flow{display:none}
             </div>
           </div>
 
+          <section id="padrinoAutoSummary" class="padrino-auto-summary" aria-label="Cuenta del cliente" aria-live="polite">
+            <h3>Cuenta del cliente</h3>
+            <div class="auto-account-row"><span>Adeudo anterior</span><strong id="autoPreviousDebt">$0.00</strong></div>
+            <div class="auto-account-row"><span>Mercancía de hoy</span><strong id="autoNewSale">$0.00</strong></div>
+            <div class="auto-account-row"><span>Menos dinero recibido</span><strong id="autoReceived">—</strong></div>
+            <div id="autoBalanceRow" class="auto-account-row auto-account-result"><span>Saldo pendiente</span><strong id="autoNewBalance">—</strong></div>
+            <div id="autoAccountWarning" class="auto-account-warning" hidden></div>
+          </section>
+
           <div class="form-actions">
-            <button class="btn green" onclick="saveSale()">Guardar venta del cliente</button>
+            <button id="saveSaleButton" class="btn green" onclick="saveSale()">Guardar venta del cliente</button>
             <button class="btn light" onclick="clearSaleForm()">Nuevo cliente</button>
           </div>
 
@@ -1424,6 +1524,7 @@ body.padrino-mode #sales .auto-flow{display:none}
             <h3>Ventas del día</h3>
             <div id="salesCards"></div>
             <div class="form-total" style="font-size:22px">Total de hoy: <span id="todaySalesTotal" style="margin-left:8px">$0.00</span></div>
+            <div class="padrino-only" style="margin-top:8px"><div class="form-total" style="font-size:20px">Cobrado hoy: <span id="todayCollectedTotal" style="margin-left:8px">$0.00</span></div></div>
           </div>
         </div>
       </div>
@@ -1642,10 +1743,14 @@ body.padrino-mode #sales .auto-flow{display:none}
         <h2>Productos y precios</h2>
         <div class="form-grid">
           <div><label>Producto</label><input id="productName" placeholder="Ej. Crema"></div>
-          <div><label>Costo por kg</label><input id="productPrice" type="number" step="0.01"></div>
+          <div><label>Precio por kg</label><input id="productPrice" type="number" min="0" step="0.01"></div>
         </div>
         <div class="form-actions"><button class="btn green" onclick="addProduct()">Guardar producto</button></div>
-        <table class="simple-table" style="margin-top:16px"><thead><tr><th>Producto</th><th>Último costo</th><th></th></tr></thead><tbody id="productsBody"></tbody></table>
+        <div class="catalog-search">
+          <label for="productCatalogSearch">Buscar producto</label>
+          <input id="productCatalogSearch" placeholder="Nombre o código, ej. 15" oninput="renderProductCatalog()">
+        </div>
+        <table class="simple-table product-code-table"><thead><tr><th scope="col">Código</th><th scope="col">Producto</th><th scope="col">Precio por kg</th><th scope="col"></th></tr></thead><tbody id="productsBody"></tbody></table>
       </div>
     </section>
 
@@ -1697,7 +1802,7 @@ body.padrino-mode #sales .auto-flow{display:none}
         <div class="report-kpis">
           <div class="report-kpi"><span>Vendido hoy</span><strong id="closeSales">$0.00</strong><small id="closeSalesCount">0 ventas</small></div>
           <div class="report-kpi"><span>Cobrado hoy</span><strong id="closeCollected">$0.00</strong><small>Pagos recibidos</small></div>
-          <div class="report-kpi"><span>Pendiente</span><strong id="closePending">$0.00</strong><small>Generado hoy</small></div>
+          <div class="report-kpi"><span>Pendiente</span><strong id="closePending">$0.00</strong><small>Saldo actual de ventas de hoy</small></div>
           <div class="report-kpi"><span>Clientes</span><strong id="closeClients">0</strong><small>Clientes atendidos</small></div>
         </div>
 
@@ -1850,6 +1955,14 @@ body.padrino-mode #sales .auto-flow{display:none}
     </div>
   </div>
 </div>
+
+<dialog id="clientHistoryDialog" class="client-history-dialog" aria-labelledby="clientHistoryDialogTitle">
+  <div class="history-dialog-head">
+    <div><h2 id="clientHistoryDialogTitle">Historial del cliente</h2><p id="clientHistoryDialogSubtitle"></p></div>
+    <button type="button" class="history-close" aria-label="Cerrar historial" onclick="closeClientHistory()">×</button>
+  </div>
+  <div id="clientHistoryDialogBody"></div>
+</dialog>
 
 <div id="creditDetailModal" class="edit-overlay" onclick="if(event.target===this)closeCreditDetail()">
   <div class="edit-modal" style="max-width:700px" onclick="event.stopPropagation()">
@@ -2008,7 +2121,9 @@ async function apiRequest(action,payload={}){
   });
   const data=await res.json().catch(()=>({}));
   if(!res.ok || data.ok===false){
-    throw new Error(data.error||'No se pudo guardar la información.');
+    const error=new Error(data.error||'No se pudo guardar la información.');
+    error.rejected=data.rejected===true;
+    throw error;
   }
   return data;
 }
@@ -2085,10 +2200,10 @@ function renderPadrinoRoute(){
   const day=new Date(today+'T12:00:00').getDay();
   const automatic=(day===1 && route==='monday') || (day===2 && route==='tuesday');
 
-  const rows=db.clients.map(c=>{
-    const sales=db.sales.filter(s=>s.clientId===c.id || (s.client||s.concept)===c.name);
-    return {client:c,balance:sales.reduce((sum,s)=>sum+Number(s.pendingAmount||0),0)};
-  }).filter(x=>x.client.route===route && x.balance>0).sort((a,b)=>b.balance-a.balance);
+  const rows=db.clients.filter(c=>c.route===route).map(c=>{
+    const sales=clientHistorySales(c);
+    return {client:c,balance:historyMoneySum(sales,'pendingAmount')};
+  }).filter(x=>x.balance>0).sort((a,b)=>b.balance-a.balance);
 
   const total=rows.reduce((sum,x)=>sum+x.balance,0);
   document.getElementById('padrinoRouteTitle').textContent=`Cobranza de la ruta del ${routeName}`;
@@ -2097,10 +2212,10 @@ function renderPadrinoRoute(){
     : `${longDate(today)} · Ruta seleccionada manualmente`;
   document.getElementById('padrinoRouteTotal').textContent=money(total);
   document.getElementById('padrinoRouteClients').textContent=rows.length;
-  listEl.innerHTML=rows.map(x=>`<div class="today-route-row">
-    <div><strong>${x.client.name}</strong><small>${x.client.phone||'Sin teléfono'}</small></div>
-    <b>${money(x.balance)}</b>
-  </div>`).join('')||`<div class="route-empty">No hay clientes pendientes en la ruta del ${routeName}.</div>`;
+  listEl.innerHTML=rows.map(x=>`<button type="button" class="today-route-row route-client-button" onclick="openClientHistory(${Number(x.client.id)})" aria-label="Ver historial de ${htmlSafe(x.client.name)}">
+    <span><strong>${htmlSafe(x.client.name)}</strong><small>Ver historial · ${htmlSafe(x.client.phone||'Sin teléfono')}</small></span>
+    <b>${money(x.balance)}</b><span class="route-chevron" aria-hidden="true">›</span>
+  </button>`).join('')||`<div class="route-empty">No hay clientes pendientes en la ruta del ${routeName}.</div>`;
 }
 function showView(id){
   if(document.body.classList.contains('padrino-mode') && id!=='sales')return;
@@ -2202,30 +2317,63 @@ function renderDetail(){
       </div>
     </div>`;
 }
+function productCode(p){return String(p.code??p.id)}
+function htmlSafe(value){
+  return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function normalizedProductText(value){
+  return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+}
+function sortedProducts(){
+  return db.products.slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));
+}
+function productDisplay(p){return productCode(p)+' · '+p.name}
+function findCatalogProduct(value){
+  const raw=String(value??'').trim();
+  const nameMatch=db.products.find(p=>normalizedProductText(p.name)===normalizedProductText(raw));
+  if(nameMatch)return nameMatch;
+  if(/^#?\d+$/.test(raw)){
+    const code=raw.replace(/^#/,'').replace(/^0+(?=\d)/,'');
+    return db.products.find(p=>productCode(p)===code);
+  }
+  return db.products.find(p=>normalizedProductText(productDisplay(p))===normalizedProductText(raw));
+}
+function productSelectOptions(current=''){
+  const list=sortedProducts();
+  const options=list.map(p=>`<option value="${htmlSafe(p.name)}">${htmlSafe(productDisplay(p))}</option>`).join('');
+  // No perder el nombre de una mercancía desactivada al editar un pedido antiguo.
+  return options+(current&&!list.some(p=>p.name===current)?`<option value="${htmlSafe(current)}">${htmlSafe(current)}</option>`:'');
+}
 function renderSaleProductOptions(){
   if(typeof saleProductsDatalist==='undefined') return;
-  saleProductsDatalist.innerHTML=db.products
-    .slice()
-    .sort((a,b)=>a.name.localeCompare(b.name,'es'))
-    .map(p=>`<option value="${p.name}">${money(p.price)}/kg</option>`)
+  saleProductsDatalist.innerHTML=sortedProducts()
+    .map(p=>`<option value="${htmlSafe(productDisplay(p))}">${htmlSafe(money(p.price))}/kg</option>`)
     .join('');
 }
-
-function renderProducts(){
-  renderSaleProductOptions();
-  productsBody.innerHTML=db.products.map(p=>`<tr>
-    <td><strong>${p.name}</strong></td>
-    <td>
-      <div style="display:flex;align-items:center;gap:6px">
+function renderProductCatalog(){
+  const raw=document.getElementById('productCatalogSearch')?.value||'';
+  const q=normalizedProductText(raw).replace(/^#/,'');
+  const list=sortedProducts().filter(p=>!q || (/^\d+$/.test(q)
+    ? productCode(p)===q.replace(/^0+(?=\d)/,'')
+    : normalizedProductText(productDisplay(p)).includes(q)));
+  productsBody.innerHTML=list.map(p=>`<tr>
+    <td><span class="product-code">${htmlSafe(productCode(p))}</span></td>
+    <td class="product-name"><strong>${htmlSafe(p.name)}</strong></td>
+    <td class="product-price-cell">
+      <div class="product-code-price">
         <span>$</span>
         <input type="number" min="0" step="0.01" value="${Number(p.price||0)}"
-          style="max-width:120px"
+          aria-label="Precio por kg de ${htmlSafe(p.name)}"
           onchange="updateProductPrice(${p.id}, this.value)">
         <span>/kg</span>
       </div>
     </td>
-    <td><button class="small-delete" onclick="deleteProduct(${p.id})">Eliminar</button></td>
-  </tr>`).join('');
+    <td class="product-actions"><button class="small-delete" onclick="deleteProduct(${p.id})">Eliminar</button></td>
+  </tr>`).join('')||'<tr><td class="catalog-empty" colspan="4">No hay productos que coincidan.</td></tr>';
+}
+function renderProducts(){
+  renderSaleProductOptions();
+  renderProductCatalog();
   refreshProductSelects();
 }
 function renderProviders(){
@@ -2271,7 +2419,9 @@ function toggleNewClientInput(){
   saleNewClient.style.display=isNew?'block':'none';
   if(typeof saleNewClientRouteWrap!=='undefined') saleNewClientRouteWrap.classList.toggle('show',isNew);
   if(!isNew && typeof saleNewClientRoute!=='undefined') saleNewClientRoute.value='';
-  if(isNew) saleNewClient.focus();
+  if(isNew && document.getElementById('sales')?.classList.contains('active')) saleNewClient.focus();
+  renderSelectedClientHistory();
+  renderAutoTotals();
 }
 async function addClient(){
   const name=clientName.value.trim();
@@ -2319,10 +2469,12 @@ function renderAll(){renderOrders();renderDetail();renderProducts();renderProvid
 async function addProduct(){
   const name=productName.value.trim(),price=Number(productPrice.value||0);
   if(!name)return alert('Escribe el nombre del producto.');
+  if(!Number.isFinite(price)||price<0)return alert('Escribe un precio válido.');
   try{
-    await apiRequest('createProduct',{name,price});
+    const result=await apiRequest('createProduct',{name,price});
     productName.value='';productPrice.value='';
-    await refreshData('Producto guardado');
+    document.getElementById('productCatalogSearch').value='';
+    await refreshData('Producto guardado · Código '+(result.code??result.id));
   }catch(e){alert(e.message)}
 }
 async function updateProductPrice(id,value){
@@ -2353,7 +2505,7 @@ async function addProvider(){
 function refreshProductSelects(){
   document.querySelectorAll('.row-product').forEach(sel=>{
     const current=sel.value;
-    sel.innerHTML=db.products.map(p=>`<option>${p.name}</option>`).join('');
+    sel.innerHTML=productSelectOptions(current);
     if(current)sel.value=current;
   })
 }
@@ -2370,7 +2522,7 @@ monthPicker.value=new Date().toISOString().slice(0,7);
 function addOrderRow(product='',qty='',cost=''){
   const tr=document.createElement('tr');
   tr.innerHTML=`
-    <td><select class="row-product">${db.products.map(p=>`<option>${p.name}</option>`).join('')}</select></td>
+    <td><select class="row-product">${productSelectOptions()}</select></td>
     <td><input class="row-qty" type="number" step="0.01" min="0" value="${qty}" placeholder="0"></td>
     <td><input class="row-cost" type="number" step="0.01" min="0" value="${cost}" placeholder="0.00"></td>
     <td class="row-sub">${money(0)}</td>
@@ -2676,7 +2828,7 @@ function interpretDictation(){
   salePaymentStatus.value=mode;
   toggleSalePaymentFields();
 
-  if(mode!=='payment_only'){
+  if(isPadrinoMode()||mode!=='payment_only'){
     saleRows.innerHTML='';
 
     if(items.length){
@@ -2689,7 +2841,8 @@ function interpretDictation(){
   const amountPatterns=[
     /(?:abono|abono de|abono con)\s*\$?\s*(\d+(?:[\.,]\d+)?)/,
     /(?:recibi|recibio|recibió)\s*\$?\s*(\d+(?:[\.,]\d+)?)/,
-    /(?:pago parcial|parcial)\s*(?:de)?\s*\$?\s*(\d+(?:[\.,]\d+)?)/
+    /(?:pago parcial|parcial)\s*(?:de)?\s*\$?\s*(\d+(?:[\.,]\d+)?)/,
+    /(?:me dio|me pago|me entrego|monto recibido|pago)\s*\$?\s*(\d+(?:[\.,]\d+)?)/
   ];
 
   let amountMatch=null;
@@ -2698,7 +2851,10 @@ function interpretDictation(){
     if(m){amountMatch=m;break;}
   }
 
-  if((mode==='payment_only'||mode==='partial') && amountMatch){
+  if(isPadrinoMode()){
+    salePaidAmount.value=amountMatch?Number(amountMatch[1].replace(',','.')):mode==='credit'?0:'';
+    renderAutoTotals();
+  }else if((mode==='payment_only'||mode==='partial') && amountMatch){
     salePaidAmount.value=Number(amountMatch[1].replace(',','.'));
   }
 
@@ -2709,7 +2865,9 @@ function interpretDictation(){
       ? `Cliente nuevo: ${clientInfo.name}`
       : 'Cliente: no identificado');
 
-  summary.push(`Movimiento: ${
+  if(isPadrinoMode()){
+    summary.push('Monto recibido: '+(salePaidAmount.value===''?'por confirmar':money(Number(salePaidAmount.value))));
+  }else summary.push(`Movimiento: ${
     mode==='paid'?'Pagado':
     mode==='credit'?'Crédito':
     mode==='partial'?'Pago parcial':'Abono'
@@ -2721,8 +2879,8 @@ function interpretDictation(){
 
   if(items.length){
     summary.push('Productos: '+items.map(x=>`${x.qty} kg ${x.product.name}`).join(', '));
-  }else if(mode!=='payment_only'){
-    summary.push('Productos: no identificados; revísalos manualmente');
+  }else if(isPadrinoMode()||mode!=='payment_only'){
+    summary.push('Sin productos identificados; verifica si solo recibiste un abono.');
   }
 
   dictationPreview.innerHTML='<strong>Interpretación:</strong><br>'+summary.join('<br>');
@@ -2736,9 +2894,9 @@ function addSaleRow(product='',qty=1,price=''){
   const tr=document.createElement('tr');
   tr.innerHTML=`
     <td>
-      <input class="sale-row-product" list="saleProductsDatalist" placeholder="Escribe para buscar..." value="${product}">
+      <input class="sale-row-product" list="saleProductsDatalist" placeholder="Nombre o código" value="${htmlSafe(product)}">
     </td>
-    <td><input class="sale-row-qty" type="number" min="0" step="0.01" value="${qty}"></td>
+    <td><input class="sale-row-qty" type="number" min="0" step="0.001" value="${qty}"></td>
     <td><input class="sale-row-price" type="number" min="0" step="0.01" placeholder="0.00" value="${price}"></td>
     <td class="sale-row-sub">${money(0)}</td>
     <td><button class="small-delete" onclick="this.closest('tr').remove();calcSaleTotal()">×</button></td>`;
@@ -2747,24 +2905,33 @@ function addSaleRow(product='',qty=1,price=''){
   const productInput=tr.querySelector('.sale-row-product');
   const priceInput=tr.querySelector('.sale-row-price');
 
+  const initialMatch=findCatalogProduct(product);
+  let selectedProductId=initialMatch?.id??null;
+  if(initialMatch){
+    productInput.value=productDisplay(initialMatch);
+    if(price==='')priceInput.value=initialMatch.price??0;
+  }
+
   function applyBasePrice(){
-    const typed=productInput.value.trim().toLowerCase();
-    const match=db.products.find(p=>p.name.toLowerCase()===typed);
+    const match=findCatalogProduct(productInput.value);
     if(match){
-      priceInput.value=match.price ?? 0;
+      // No sobrescribir el precio que se negoció con este cliente al volver al campo.
+      if(match.id!==selectedProductId)priceInput.value=match.price??0;
+      selectedProductId=match.id;
+      productInput.value=productDisplay(match);
+    }else{
+      selectedProductId=null;
     }
     calcSaleTotal();
   }
 
   productInput.addEventListener('change',applyBasePrice);
   productInput.addEventListener('blur',applyBasePrice);
+  productInput.addEventListener('keydown',event=>{
+    if(event.key==='Enter'){event.preventDefault();applyBasePrice();tr.querySelector('.sale-row-qty').focus();}
+  });
   tr.querySelector('.sale-row-qty').addEventListener('input',calcSaleTotal);
   priceInput.addEventListener('input',calcSaleTotal);
-
-  if(product && price===''){
-    const match=db.products.find(p=>p.name.toLowerCase()===product.toLowerCase());
-    if(match) priceInput.value=match.price ?? 0;
-  }
   calcSaleTotal();
 }
 function calcSaleTotal(){
@@ -2772,11 +2939,14 @@ function calcSaleTotal(){
   document.querySelectorAll('#saleRows tr').forEach(tr=>{
     const q=Number(tr.querySelector('.sale-row-qty').value||0);
     const p=Number(tr.querySelector('.sale-row-price').value||0);
-    const sub=q*p;
+    const product=tr.querySelector('.sale-row-product').value.trim();
+    const sub=isPadrinoMode()?(product?visitLineCents(q,p)/100:0):q*p;
     total+=sub;
     tr.querySelector('.sale-row-sub').textContent=money(sub);
   });
+  if(isPadrinoMode())total=Math.round(total*100)/100;
   currentSaleTotal.textContent=money(total);
+  renderAutoTotals(total);
   return total;
 }
 function clearSaleForm(){
@@ -2791,9 +2961,72 @@ function clearSaleForm(){
   saleRows.innerHTML='';
   addSaleRow('',1,'');
   if(typeof saleNewClient!=='undefined') saleNewClient.focus();
+  toggleNewClientInput();
+  toggleSalePaymentFields();
 }
 
+function isPadrinoMode(){return document.body.classList.contains('padrino-mode');}
+function autoVisitBalance(){
+  const selected=document.getElementById('saleClientSelect')?.value;
+  if(selected&&selected!=='__new__')return getClientHistory(selected)?.balance||0;
+  const name=String(document.getElementById('saleNewClient')?.value||'').trim().toLowerCase();
+  if(!name)return 0;
+  const matches=db.clients.filter(c=>String(c.name||'').trim().toLowerCase()===name);
+  return matches.length===1?(getClientHistory(matches[0].id)?.balance||0):0;
+}
+function visitLineCents(q,p){
+  if(!Number.isFinite(q)||!Number.isFinite(p)||q<=0||p<0)return 0;
+  const milli=Math.round(q*1000),cents=Math.round(p*100);
+  if(!Number.isSafeInteger(milli)||!Number.isSafeInteger(cents))return Infinity;
+  return Number((BigInt(milli)*BigInt(cents)+500n)/1000n);
+}
+function autoVisitLineTotal(){
+  let cents=0;
+  document.querySelectorAll('#saleRows tr').forEach(tr=>{
+    if(!tr.querySelector('.sale-row-product').value.trim())return;
+    const q=Number(tr.querySelector('.sale-row-qty').value||0),p=Number(tr.querySelector('.sale-row-price').value||0);
+    if(Number.isFinite(q)&&q>0&&Number.isFinite(p)&&p>=0)cents+=visitLineCents(q,p);
+  });
+  return cents/100;
+}
+function autoVisitAccount(total,raw,old){
+  const hasAmount=raw!==''&&Number.isFinite(Number(raw))&&Number(raw)>=0;
+  const received=hasAmount?Math.round(Number(raw)*100)/100:0;
+  const due=Math.round((old+total)*100)/100;
+  const over=hasAmount&&received>due;
+  return {old,total,hasAmount,received,due,over,balance:hasAmount?Math.max(0,Math.round((due-received)*100)/100):null};
+}
+function renderAutoTotals(total){
+  if(!isPadrinoMode())return;
+  const amount=document.getElementById('salePaidAmount');
+  const output=document.getElementById('autoPreviousDebt');
+  if(!amount||!output)return;
+  const a=autoVisitAccount(typeof total==='number'?total:autoVisitLineTotal(),amount.value,autoVisitBalance());
+  output.textContent=money(a.old);
+  document.getElementById('autoNewSale').textContent=money(a.total);
+  document.getElementById('autoReceived').textContent=a.hasAmount?'− '+money(a.received):'—';
+  document.getElementById('autoNewBalance').textContent=a.hasAmount&&!a.over?money(a.balance):'—';
+  document.getElementById('autoBalanceRow').classList.toggle('pending',a.balance>0&&!a.over);
+  const warning=document.getElementById('autoAccountWarning');
+  warning.hidden=!a.over;
+  warning.textContent=a.over?'El monto supera el saldo más la mercancía. Ingresa solo el dinero que se aplicará a la cuenta.':'';
+}
 function toggleSalePaymentFields(){
+  const btn=document.getElementById('saveSaleButton');
+  const help=document.getElementById('dictationModeHelp');
+  if(isPadrinoMode()){
+    salePaidWrap.style.display='block';
+    saleProductsBlock.style.display='block';
+    paymentOnlyHint.style.display='none';
+    salePaidLabel.textContent='Monto recibido hoy';
+    if(btn&&!btn.disabled)btn.textContent='Guardar movimiento';
+    if(help)help.textContent='Ejemplo: Claudia, 2 kilos de Oaxaca, me dio 300 pesos. Revisa la mercancía y el monto recibido antes de guardar.';
+    calcSaleTotal();
+    return;
+  }
+  if(btn&&!btn.disabled)btn.textContent='Guardar venta del cliente';
+  if(help)help.textContent='Entiende frases como pagado, a crédito, pago parcial, abono, ruta lunes y ruta martes. Revisa los datos antes de guardar.';
+
   const mode=salePaymentStatus.value;
   const paymentOnly=mode==='payment_only';
   const partial=mode==='partial';
@@ -2832,6 +3065,84 @@ function toggleSalePaymentFields(){
   }
 }
 
+let automaticVisitSaving=false;
+let memoryVisitToken=null;
+const VISIT_TOKEN_KEY='memoPendingVisitV1';
+function readVisitToken(){
+  try{return JSON.parse(sessionStorage.getItem(VISIT_TOKEN_KEY)||'null')||memoryVisitToken;}catch(e){return memoryVisitToken;}
+}
+function putVisitToken(token){
+  memoryVisitToken=token;
+  try{if(token)sessionStorage.setItem(VISIT_TOKEN_KEY,JSON.stringify(token));else sessionStorage.removeItem(VISIT_TOKEN_KEY);}catch(e){}
+}
+function uuidForVisit(){
+  if(typeof crypto.randomUUID==='function')return crypto.randomUUID();
+  const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;
+  const h=Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');
+  return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+}
+async function visitTokenFor(payload){
+  const raw=JSON.stringify(payload);
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
+  const signature=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  const previous=readVisitToken();
+  if(previous?.signature===signature&&previous.id)return previous.id;
+  if(previous&&!confirm('No se confirmó un movimiento anterior. Antes de cambiarlo, revisa el historial del cliente. ¿Ya lo revisaste y quieres registrar este otro movimiento?'))return null;
+  const token={id:uuidForVisit(),signature};
+  putVisitToken(token);
+  return token.id;
+}
+function collectAutomaticItems(){
+  const items=[];
+  for(const tr of document.querySelectorAll('#saleRows tr')){
+    const raw=tr.querySelector('.sale-row-product').value.trim();
+    const qtyRaw=tr.querySelector('.sale-row-qty').value;
+    const priceRaw=tr.querySelector('.sale-row-price').value;
+    if(!raw){
+      if(Number(priceRaw||0)!==0 || !['','0','1'].includes(String(qtyRaw)))throw Error('Hay una fila con cantidad o precio pero sin producto.');
+      continue;
+    }
+    const match=findCatalogProduct(raw);
+    if(/^#?\d+(?:\s*·|$)/.test(raw)&&!match)throw Error('No existe ese código en el catálogo.');
+    const qty=Number(qtyRaw),price=Number(priceRaw);
+    if(qtyRaw===''||priceRaw===''||!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<0||
+      Math.abs(qty*1000-Math.round(qty*1000))>0.0001||Math.abs(price*100-Math.round(price*100))>0.0001)throw Error('Completa la cantidad y el precio de cada producto.');
+    items.push({product:match?.name||raw,qty,price});
+  }
+  return items;
+}
+async function saveAutomaticVisit(clientData){
+  if(automaticVisitSaving)return;
+  const raw=salePaidAmount.value;
+  const received=Number(raw);
+  if(raw===''||!Number.isFinite(received)||received<0||Math.abs(received*100-Math.round(received*100))>0.0001)return alert('Escribe el monto recibido. Si no recibiste dinero, escribe 0.');
+  let items;
+  try{items=collectAutomaticItems()}catch(e){return alert(e.message);}
+  if(!items.length&&received===0)return alert('Agrega mercancía o escribe el monto recibido.');
+  // El servidor confirma el saldo y la idempotencia incluso si el saldo mostrado cambió.
+  const payload={...clientData,items,received,note:saleNote.value.trim()};
+  const btn=document.getElementById('saveSaleButton');
+  automaticVisitSaving=true;
+  if(btn){btn.disabled=true;btn.textContent='Guardando…';}
+  try{
+    const requestId=await visitTokenFor(payload);
+    if(!requestId)return;
+    let result;
+    try{
+      result=await apiRequest('createVisit',{...payload,requestId});
+      if(result.ok!==true)throw Error('No se pudo confirmar el movimiento.');
+    }catch(e){
+      if(e.rejected){putVisitToken(null);alert(e.message);}
+      else alert('No se pudo confirmar si se guardó. Conserva este movimiento y vuelve a intentar con los mismos datos: no se duplicará. '+e.message);
+      return;
+    }
+    putVisitToken(null);
+    clearSaleForm();
+    try{await refreshData('Movimiento guardado · Saldo: '+money(result.balance));}
+    catch(e){alert('El movimiento sí se guardó. No se pudo actualizar la lista; recarga la página.');}
+  }catch(e){alert('No se pudo preparar el movimiento: '+e.message);}
+  finally{automaticVisitSaving=false;if(btn){btn.disabled=false;btn.textContent='Guardar movimiento';}}
+}
 async function saveSale(){
   const date=saleDate.value||new Date().toISOString().slice(0,10);
 
@@ -2851,6 +3162,10 @@ async function saveSale(){
     if(!clientObj)return alert('Selecciona un cliente.');
     clientId=clientObj.id;
     client=clientObj.name;
+  }
+
+  if(isPadrinoMode()){
+    return saveAutomaticVisit({date,clientId,client,newClientName,newClientRoute});
   }
 
   const mode=salePaymentStatus.value||'paid';
@@ -2880,11 +3195,21 @@ async function saveSale(){
   }
 
   // PAGADO / PAGO PARCIAL / CRÉDITO: sí requieren productos.
-  const items=[...document.querySelectorAll('#saleRows tr')].map(tr=>({
-    product:tr.querySelector('.sale-row-product').value.trim(),
-    qty:Number(tr.querySelector('.sale-row-qty').value||0),
-    price:Number(tr.querySelector('.sale-row-price').value||0)
-  })).filter(i=>i.product&&i.qty>0&&i.price>=0);
+  const rows=[...document.querySelectorAll('#saleRows tr')];
+  const unknownCode=rows.find(tr=>{
+    const value=tr.querySelector('.sale-row-product').value.trim();
+    return /^#?\d+(?:\s*·|$)/.test(value) && !findCatalogProduct(value);
+  });
+  if(unknownCode)return alert('No existe ese código en el catálogo. Revisa el producto.');
+  const items=rows.map(tr=>{
+    const value=tr.querySelector('.sale-row-product').value.trim();
+    const match=findCatalogProduct(value);
+    return {
+      product:match?.name||value,
+      qty:Number(tr.querySelector('.sale-row-qty').value||0),
+      price:Number(tr.querySelector('.sale-row-price').value||0)
+    };
+  }).filter(i=>i.product&&i.qty>0&&i.price>=0);
 
   if(!items.length)return alert('Agrega por lo menos un producto con cantidad y precio.');
 
@@ -2944,6 +3269,8 @@ function renderSales(){
   }).join('')||'<div style="color:var(--muted);padding:12px 0">No hay ventas registradas para esta fecha.</div>';
 
   todaySalesTotal.textContent=money(list.reduce((sum,s)=>sum+Number(s.amount||0),0));
+  const collectedToday=document.getElementById('todayCollectedTotal');
+  if(collectedToday)collectedToday.textContent=money(cashCollectedOn(date));
 
   renderClients();
 if(!saleRows.children.length)addSaleRow('',1,'');
@@ -3103,7 +3430,7 @@ function openEditOrder(){
 function closeEditOrder(){editOrderModal.classList.remove('show')}
 function addEditOrderRow(product='',qty='',cost=''){
   const tr=document.createElement('tr');
-  tr.innerHTML=`<td><select class="edit-order-product">${db.products.map(p=>`<option value="${p.name}">${p.name}</option>`).join('')}</select></td>
+  tr.innerHTML=`<td><select class="edit-order-product">${productSelectOptions(product)}</select></td>
   <td><input class="edit-order-qty" type="number" min="0" step="0.01" value="${qty}"></td>
   <td><input class="edit-order-cost" type="number" min="0" step="0.01" value="${cost}"></td>
   <td class="edit-order-sub">${money(0)}</td>
@@ -3198,6 +3525,105 @@ function safeLongDate(value){
   const iso=safeDateOnly(value);
   if(!iso) return 'Fecha no disponible';
   return longDate(iso);
+}
+
+function clientHistorySales(client){
+  if(!client)return [];
+  const name=String(client.name||'').trim().toLowerCase();
+  return (db.sales||[]).filter(s=>{
+    // Si el vínculo por ID existe, nunca mezclar ventas de clientes homónimos.
+    if(s.clientId!==null && s.clientId!==undefined && s.clientId!=='')return String(s.clientId)===String(client.id);
+    const uniqueName=(db.clients||[]).filter(c=>String(c.name||'').trim().toLowerCase()===name).length===1;
+    return !!name&&uniqueName&&String(s.client||s.concept||'').trim().toLowerCase()===name;
+  });
+}
+function historyMoneySum(rows,key){
+  return rows.reduce((sum,row)=>sum+Math.round(Number(row[key]||0)*100),0)/100;
+}
+function getClientHistory(clientId){
+  const client=(db.clients||[]).find(c=>String(c.id)===String(clientId));
+  if(!client)return null;
+  const sales=clientHistorySales(client);
+  const saleIds=new Set(sales.map(s=>String(s.id)));
+  const allSaleIds=new Set((db.sales||[]).map(s=>String(s.id)));
+  const payments=(db.payments||[]).filter(p=>{
+    // Preferir la venta vinculada; si falta, usar el ID del cliente.
+    if(p.saleId!=null && allSaleIds.has(String(p.saleId)))return saleIds.has(String(p.saleId));
+    return p.clientId!=null&&String(p.clientId)===String(client.id);
+  });
+  const appliedBySale=new Map();
+  payments.forEach(p=>{
+    const id=String(p.saleId);
+    if(saleIds.has(id))appliedBySale.set(id,(appliedBySale.get(id)||0)+Math.round(Number(p.amount||0)*100));
+  });
+  const movements=sales.map(s=>{
+    const paidCents=Math.round(Number(s.paidAmount||0)*100);
+    const initialPaid=Math.max(0,paidCents-(appliedBySale.get(String(s.id))||0))/100;
+    return {type:'sale',date:safeDateOnly(s.date),id:s.id,sale:s,initialPaid};
+  }).concat(payments.map(p=>({type:'payment',date:safeDateOnly(p.date),id:p.id,payment:p})));
+  movements.sort((a,b)=>b.date.localeCompare(a.date)||(a.type!==b.type?(a.type==='payment'?-1:1):Number(b.id)-Number(a.id)));
+  return {client,sales,payments,movements,balance:historyMoneySum(sales,'pendingAmount'),abonos:historyMoneySum(payments,'amount')};
+}
+function renderHistoryStats(history){
+  return `<div class="client-history-stats">
+    <div class="client-history-stat ${history.balance>0?'debt':''}"><span>Saldo pendiente actual</span><strong>${money(history.balance)}</strong></div>
+    <div class="client-history-stat"><span>Abonos registrados</span><strong>${money(history.abonos)}</strong></div>
+  </div>`;
+}
+function renderHistoryMovement(m){
+  if(m.type==='payment'){
+    const p=m.payment;
+    return `<article class="client-history-movement payment"><div class="client-history-line">
+      <div><strong>Abono</strong><small>${safeLongDate(m.date)}${p.saleId!=null?' · Venta #'+htmlSafe(p.saleId):''}</small></div>
+      <span class="client-history-value">− ${money(p.amount)}</span>
+    </div>${p.note?`<div class="client-history-note">${htmlSafe(p.note)}</div>`:''}</article>`;
+  }
+  const s=m.sale,pending=Number(s.pendingAmount||0),total=Number(s.amount||0);
+  const status=pending>0?'Crédito pendiente':m.initialPaid<total?'Crédito liquidado':'Pagado';
+  const items=(s.items||[]).map(i=>{
+    const sub=i.subtotal!=null?Number(i.subtotal):Number(i.qty||0)*Number(i.price||0);
+    return `<div class="client-history-item"><span><strong>${htmlSafe(i.product)}</strong><small>${Number(i.qty||0).toLocaleString('es-MX',{maximumFractionDigits:3})} kg × ${money(i.price)}</small></span><b>${money(sub)}</b></div>`;
+  }).join('');
+  return `<article class="client-history-movement">
+    <div class="client-history-line">
+      <div><strong>Venta #${htmlSafe(s.id)} · ${status}</strong><small>${safeLongDate(m.date)}</small></div>
+      <span class="client-history-value">${money(total)}</span>
+    </div>
+    <div class="client-history-balance"><span>Pagó al registrar: <b>${money(m.initialPaid)}</b></span><span>Saldo de esta venta: <b class="${pending>0?'pending':''}">${money(pending)}</b></span></div>
+    <details class="client-history-details"><summary>Ver qué mercancía recibió</summary>${items||'<div class="client-history-empty">No hay productos detallados en esta venta.</div>'}${s.note?`<div class="client-history-note">Nota: ${htmlSafe(s.note)}</div>`:''}</details>
+  </article>`;
+}
+function renderHistoryMovements(history,limit){
+  const movements=typeof limit==='number'?history.movements.slice(0,limit):history.movements;
+  return movements.length?`<div class="client-history-list">${movements.map(renderHistoryMovement).join('')}</div>`:'<div class="client-history-empty">Este cliente aún no tiene ventas ni abonos registrados.</div>';
+}
+function renderSelectedClientHistory(){
+  const panel=document.getElementById('selectedClientHistory');
+  const select=document.getElementById('saleClientSelect');
+  if(!panel||!select)return;
+  const history=getClientHistory(select.value);
+  panel.hidden=!history;
+  if(!history){panel.innerHTML='';return;}
+  panel.innerHTML=`<div class="client-history-head"><h3>Historial de ${htmlSafe(history.client.name)}</h3>
+    <button type="button" class="btn light" onclick="openClientHistory(${Number(history.client.id)})">Ver historial completo</button></div>
+    ${renderHistoryStats(history)}
+    <div class="history-list-label">Últimos movimientos</div>
+    ${renderHistoryMovements(history,3)}`;
+}
+function openClientHistory(clientId){
+  const history=getClientHistory(clientId);
+  const dialog=document.getElementById('clientHistoryDialog');
+  if(!dialog||!history)return;
+  document.getElementById('clientHistoryDialogTitle').textContent='Historial de '+history.client.name;
+  const route=history.client.route==='monday'?'Ruta del lunes':history.client.route==='tuesday'?'Ruta del martes':'Sin ruta';
+  document.getElementById('clientHistoryDialogSubtitle').textContent=route+' · '+history.sales.length+' ventas';
+  document.getElementById('clientHistoryDialogBody').innerHTML=renderHistoryStats(history)+'<div class="history-list-label">Ventas, créditos y abonos · más recientes primero</div>'+renderHistoryMovements(history);
+  if(!dialog.open)dialog.showModal();
+  dialog.scrollTop=0;
+}
+function closeClientHistory(){
+  const dialog=document.getElementById('clientHistoryDialog');
+  if(dialog?.open)dialog.close();
 }
 
 function toggleCreditDateEditor(saleId,force){
@@ -3456,14 +3882,36 @@ function renderInventory(){
   }).join('') || '<tr><td colspan="6" style="color:var(--muted)">Todavía no hay movimientos.</td></tr>';
 }
 
+function cashCollectedOn(date){
+  // paidAmount incluye abonos posteriores. Restarlos de la venta original
+  // y sumar cada abono solamente en la fecha en que se recibió.
+  const appliedBySale=new Map();
+  let datedPaymentsCents=0;
+  for(const p of (db.payments||[])){
+    const cents=Math.round(Number(p.amount||0)*100);
+    if(p.saleId!=null){const key=String(p.saleId);appliedBySale.set(key,(appliedBySale.get(key)||0)+cents);}
+    if(safeDateOnly(p.date)===date)datedPaymentsCents+=cents;
+  }
+  const initialCents=db.sales.filter(s=>safeDateOnly(s.date)===date).reduce((sum,s)=>{
+    const paid=Math.round(Number(s.paidAmount??s.amount??0)*100);
+    return sum+Math.max(0,paid-(appliedBySale.get(String(s.id))||0));
+  },0);
+  return (initialCents+datedPaymentsCents)/100;
+}
 function renderCloseDay(){
   if(!closeDayDate.value)closeDayDate.value=new Date().toISOString().slice(0,10);
   const date=closeDayDate.value;
   const sales=db.sales.filter(s=>s.date===date);
   const sold=sales.reduce((sum,s)=>sum+Number(s.amount||0),0);
-  const collected=sales.reduce((sum,s)=>sum+Number(s.paidAmount ?? s.amount ?? 0),0);
+  const collected=cashCollectedOn(date);
   const pending=sales.reduce((sum,s)=>sum+Number(s.pendingAmount||0),0);
-  const clientSet=new Set(sales.map(s=>s.client||s.concept||'Cliente'));
+  const clientSet=new Set(sales.map(s=>s.clientId!=null?'id:'+s.clientId:'nombre:'+(s.client||s.concept||'Cliente')));
+  (db.payments||[]).filter(p=>safeDateOnly(p.date)===date).forEach(p=>{
+    const linked=db.sales.find(s=>String(s.id)===String(p.saleId));
+    const id=p.clientId??linked?.clientId;
+    if(id!=null)clientSet.add('id:'+id);
+    else if(linked)clientSet.add('nombre:'+(linked.client||linked.concept||'Cliente'));
+  });
 
   closeSales.textContent=money(sold);
   closeSalesCount.textContent=`${sales.length} venta${sales.length===1?'':'s'}`;
