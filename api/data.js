@@ -36,15 +36,15 @@ async function getData(){
     sql`SELECT id,code,name,sale_price,active FROM products WHERE active=TRUE ORDER BY name`,
     sql`SELECT id,name,phone FROM providers ORDER BY name`,
     sql`SELECT id,order_date,provider_id,provider_name,notes,total FROM orders ORDER BY order_date DESC,id DESC`,
-    sql`SELECT id,order_id,product_id,product_name,quantity_kg,unit_cost,subtotal FROM order_items ORDER BY id`,
+    sql`SELECT i.id,i.order_id,i.product_id,i.product_name,i.quantity_kg,i.unit_cost,i.subtotal,p.name AS catalog_name FROM order_items i LEFT JOIN products p ON p.id=i.product_id ORDER BY i.id`,
     sql`SELECT id,sale_date,client_id,client_name,payment_status,total,paid_amount,pending_amount,notes FROM sales ORDER BY sale_date DESC,id DESC`,
-    sql`SELECT id,sale_id,product_id,product_name,quantity,unit_price,subtotal FROM sale_items ORDER BY id`,
+    sql`SELECT i.id,i.sale_id,i.product_id,i.product_name,i.quantity,i.unit_price,i.subtotal,p.name AS catalog_name FROM sale_items i LEFT JOIN products p ON p.id=i.product_id ORDER BY i.id`,
     sql`SELECT id,client_id,sale_id,payment_date,amount,notes FROM payments ORDER BY payment_date DESC,id DESC`
   ]);
 
   const oi=new Map(),si=new Map();
-  orderItems.forEach(i=>{const k=Number(i.order_id);if(!oi.has(k))oi.set(k,[]);oi.get(k).push({id:Number(i.id),productId:i.product_id?Number(i.product_id):null,product:i.product_name,qty:num(i.quantity_kg),cost:num(i.unit_cost),subtotal:num(i.subtotal)})});
-  saleItems.forEach(i=>{const k=Number(i.sale_id);if(!si.has(k))si.set(k,[]);si.get(k).push({id:Number(i.id),productId:i.product_id?Number(i.product_id):null,product:i.product_name,qty:num(i.quantity),price:num(i.unit_price),subtotal:num(i.subtotal)})});
+  orderItems.forEach(i=>{const k=Number(i.order_id);if(!oi.has(k))oi.set(k,[]);oi.get(k).push({id:Number(i.id),productId:i.product_id?Number(i.product_id):null,product:i.product_name,catalogName:i.catalog_name||null,qty:num(i.quantity_kg),cost:num(i.unit_cost),subtotal:num(i.subtotal)})});
+  saleItems.forEach(i=>{const k=Number(i.sale_id);if(!si.has(k))si.set(k,[]);si.get(k).push({id:Number(i.id),productId:i.product_id?Number(i.product_id):null,product:i.product_name,catalogName:i.catalog_name||null,qty:num(i.quantity),price:num(i.unit_price),subtotal:num(i.subtotal)})});
 
   return {
     ok:true,
@@ -219,8 +219,59 @@ export default async function handler(req,res){
       return res.status(200).json({ok:true,id:Number(r[0].id),code:Number(r[0].code)});
     }
     if(a==='updateProduct'){await sql`UPDATE products SET sale_price=${num(b.price)},updated_at=NOW() WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
+    if(a==='renameProduct'){
+      const id=Number(b.id),name=typeof b.name==='string'?b.name.trim():'';
+      if(!Number.isSafeInteger(id)||id<1||!name||name.length>180)
+        return res.status(400).json({ok:false,error:'Escribe un nombre válido (máximo 180 caracteres).'});
+      // Se cambia únicamente el nombre, nunca el código, el precio ni el ID.
+      // Para partidas antiguas sin ID, enlazar solo si el nombre anterior
+      // coincide inequívocamente con este producto. El texto original se conserva.
+      try{
+        const rows=await sql`WITH original AS (
+          SELECT id,name FROM products WHERE id=${id} AND active=TRUE FOR UPDATE
+        ), renamed AS (
+          UPDATE products p SET name=${name},updated_at=NOW()
+          FROM original o
+          WHERE p.id=o.id AND NOT EXISTS (
+            SELECT 1 FROM products d WHERE d.id<>p.id AND LOWER(BTRIM(d.name))=LOWER(BTRIM(${name}))
+          )
+          RETURNING p.id,p.code,p.name,o.name AS previous_name
+        ), linked_orders AS (
+          UPDATE order_items i SET product_id=r.id FROM renamed r
+          WHERE i.product_id IS NULL AND LOWER(BTRIM(i.product_name))=LOWER(BTRIM(r.previous_name))
+          AND NOT EXISTS (SELECT 1 FROM products p WHERE p.id<>r.id AND LOWER(BTRIM(p.name))=LOWER(BTRIM(r.previous_name)))
+          RETURNING i.id
+        ), linked_sales AS (
+          UPDATE sale_items i SET product_id=r.id FROM renamed r
+          WHERE i.product_id IS NULL AND LOWER(BTRIM(i.product_name))=LOWER(BTRIM(r.previous_name))
+          AND NOT EXISTS (SELECT 1 FROM products p WHERE p.id<>r.id AND LOWER(BTRIM(p.name))=LOWER(BTRIM(r.previous_name)))
+          RETURNING i.id
+        )
+        SELECT r.id,r.code,r.name FROM renamed r`;
+        if(!rows[0])return res.status(409).json({ok:false,error:'El producto no existe, está inactivo o ya hay otro producto con ese nombre.'});
+        return res.status(200).json({ok:true,id:Number(rows[0].id),code:Number(rows[0].code),name:rows[0].name});
+      }catch(e){
+        if(e.code==='23505')return res.status(409).json({ok:false,error:'Ya existe otro producto con ese nombre.'});
+        throw e;
+      }
+    }
     if(a==='deleteProduct'){await sql`UPDATE products SET active=FALSE,updated_at=NOW() WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
     if(a==='createProvider'){const r=await sql`INSERT INTO providers(name,phone) VALUES(${String(b.name||'')},${String(b.phone||'')}) RETURNING id`;return res.status(200).json({ok:true,id:Number(r[0].id)})}
+
+    if(a==='deleteProvider'){
+      const id=Number(b.id);
+      if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({ok:false,error:'Proveedor inválido.'});
+      // Desvincular primero los pedidos, conservando el nombre histórico.
+      // Ambas operaciones pertenecen a una sola transacción.
+      const [,removed]=await sql.transaction([
+        sql`UPDATE orders o SET provider_id=NULL,
+          provider_name=CASE WHEN COALESCE(BTRIM(o.provider_name),'')='' THEN p.name ELSE o.provider_name END
+          FROM providers p WHERE p.id=${id} AND o.provider_id=p.id`,
+        sql`DELETE FROM providers WHERE id=${id} RETURNING id`
+      ]);
+      if(!removed[0])return res.status(404).json({ok:false,error:'El proveedor ya no existe. Actualiza la página.'});
+      return res.status(200).json({ok:true,id:Number(removed[0].id)});
+    }
 
     if(a==='createOrder'){
       const items=Array.isArray(b.items)?b.items:[];const total=items.reduce((s,i)=>s+num(i.qty)*num(i.cost),0);const provider=String(b.provider||'Sin proveedor');const providerId=await findProvider(provider);
