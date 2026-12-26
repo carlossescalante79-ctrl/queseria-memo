@@ -45,26 +45,26 @@ async function getProviderPricing(){
 }
 async function getData(){
   const [clients,products,providers,orders,orderItems,sales,saleItems,payments,providerPricing]=await Promise.all([
-    sql`SELECT id,name,phone,route FROM clients ORDER BY name`,
-    sql`SELECT id,code,name,sale_price,active FROM products WHERE active=TRUE ORDER BY name`,
+    sql`SELECT c.id,c.name,c.phone,c.route,COALESCE(to_jsonb(c)->>'address','') AS address FROM clients c ORDER BY c.name`,
+    sql`SELECT p.id,p.code,p.name,p.sale_price,p.active,COALESCE(to_jsonb(p)->>'unit','KG') AS unit FROM products p WHERE p.active=TRUE ORDER BY p.name`,
     sql`SELECT id,name,phone FROM providers ORDER BY name`,
     sql`SELECT id,order_date,provider_id,provider_name,notes,total FROM orders ORDER BY order_date DESC,id DESC`,
-    sql`SELECT i.id,i.order_id,i.product_id,i.product_name,i.quantity_kg,i.unit_cost,i.subtotal,p.name AS catalog_name FROM order_items i LEFT JOIN products p ON p.id=i.product_id ORDER BY i.id`,
+    sql`SELECT i.id,i.order_id,i.product_id,i.product_name,i.quantity_kg,i.unit_cost,i.subtotal,COALESCE(to_jsonb(i)->>'unit','KG') AS unit,p.name AS catalog_name FROM order_items i LEFT JOIN products p ON p.id=i.product_id ORDER BY i.id`,
     sql`SELECT s.id,s.sale_date,s.client_id,s.client_name,s.payment_status,s.total,s.paid_amount,s.pending_amount,s.notes,COALESCE((to_jsonb(s)->>'is_opening_balance')::boolean,FALSE) AS is_opening_balance FROM sales s ORDER BY s.sale_date DESC,s.id DESC`,
-    sql`SELECT i.id,i.sale_id,i.product_id,i.product_name,i.quantity,i.unit_price,i.subtotal,p.name AS catalog_name FROM sale_items i LEFT JOIN products p ON p.id=i.product_id ORDER BY i.id`,
+    sql`SELECT i.id,i.sale_id,i.product_id,i.product_name,i.quantity,i.unit_price,i.subtotal,COALESCE(to_jsonb(i)->>'unit','KG') AS unit,p.name AS catalog_name FROM sale_items i LEFT JOIN products p ON p.id=i.product_id ORDER BY i.id`,
     sql`SELECT id,client_id,sale_id,payment_date,amount,notes FROM payments ORDER BY payment_date DESC,id DESC`,
     getProviderPricing()
   ]);
 
   const oi=new Map(),si=new Map();
-  orderItems.forEach(i=>{const k=Number(i.order_id);if(!oi.has(k))oi.set(k,[]);oi.get(k).push({id:Number(i.id),productId:i.product_id?Number(i.product_id):null,product:i.product_name,catalogName:i.catalog_name||null,qty:num(i.quantity_kg),cost:num(i.unit_cost),subtotal:num(i.subtotal)})});
-  saleItems.forEach(i=>{const k=Number(i.sale_id);if(!si.has(k))si.set(k,[]);si.get(k).push({id:Number(i.id),productId:i.product_id?Number(i.product_id):null,product:i.product_name,catalogName:i.catalog_name||null,qty:num(i.quantity),price:num(i.unit_price),subtotal:num(i.subtotal)})});
+  orderItems.forEach(i=>{const k=Number(i.order_id);if(!oi.has(k))oi.set(k,[]);oi.get(k).push({id:Number(i.id),productId:i.product_id?Number(i.product_id):null,product:i.product_name,catalogName:i.catalog_name||null,unit:i.unit==='PZA'?'PZA':'KG',qty:num(i.quantity_kg),cost:num(i.unit_cost),subtotal:num(i.subtotal)})});
+  saleItems.forEach(i=>{const k=Number(i.sale_id);if(!si.has(k))si.set(k,[]);si.get(k).push({id:Number(i.id),productId:i.product_id?Number(i.product_id):null,product:i.product_name,catalogName:i.catalog_name||null,unit:i.unit==='PZA'?'PZA':'KG',qty:num(i.quantity),price:num(i.unit_price),subtotal:num(i.subtotal)})});
 
   return {
     ok:true,
     ...providerPricing,
-    clients:clients.map(c=>({id:Number(c.id),name:c.name,phone:c.phone||'',route:c.route||''})),
-    products:products.map(p=>({id:Number(p.id),code:Number(p.code),name:p.name,price:num(p.sale_price)})),
+    clients:clients.map(c=>({id:Number(c.id),name:c.name,phone:c.phone||'',route:c.route||'',address:c.address||''})),
+    products:products.map(p=>({id:Number(p.id),code:Number(p.code),name:p.name,price:num(p.sale_price),unit:p.unit==='PZA'?'PZA':'KG'})),
     providers:providers.map(p=>({id:Number(p.id),name:p.name,phone:p.phone||''})),
     orders:orders.map(o=>({id:Number(o.id),date:dateOnly(o.order_date),providerId:o.provider_id?Number(o.provider_id):null,provider:o.provider_name||'Sin proveedor',notes:o.notes||'',total:num(o.total),items:oi.get(Number(o.id))||[]})),
     sales:sales.map(s=>({id:Number(s.id),date:dateOnly(s.sale_date),clientId:s.client_id?Number(s.client_id):null,client:s.client_name,concept:s.client_name,paymentStatus:s.payment_status,openingBalance:s.is_opening_balance===true,amount:num(s.total),paidAmount:num(s.paid_amount),pendingAmount:num(s.pending_amount),note:s.notes||'',items:si.get(Number(s.id))||[]})),
@@ -209,7 +209,7 @@ export default async function handler(req,res){
       const route=['monday','tuesday'].includes(b.route)?b.route:null;
       const e=await sql`SELECT id FROM clients WHERE lower(name)=lower(${name}) LIMIT 1`;
       if(e[0]) throw new Error('Ese cliente ya está registrado.');
-      const r=await sql`INSERT INTO clients(name,phone,route) VALUES(${name},${String(b.phone||'')},${route}) RETURNING id`;
+      const r=await sql`INSERT INTO clients(name,phone,route,address) VALUES(${name},${String(b.phone||'')},${route},${String(b.address||'').trim().slice(0,1000)}) RETURNING id`;
       return res.status(200).json({ok:true,id:Number(r[0].id)});
     }
     if(a==='updateClient'){await sql`UPDATE clients SET phone=${String(b.phone||'')},updated_at=NOW() WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
@@ -221,7 +221,7 @@ export default async function handler(req,res){
       if(!old[0]) throw new Error('Cliente no encontrado.');
       const duplicate=await sql`SELECT id FROM clients WHERE lower(name)=lower(${name}) AND id<>${id} LIMIT 1`;
       if(duplicate[0]) throw new Error('Ya existe otro cliente con ese nombre.');
-      await sql`UPDATE clients SET name=${name},phone=${phone},route=${route},updated_at=NOW() WHERE id=${id}`;
+      await sql`UPDATE clients SET name=${name},phone=${phone},route=${route},address=CASE WHEN ${b.address===undefined} THEN address ELSE ${String(b.address||'').trim().slice(0,1000)} END,updated_at=NOW() WHERE id=${id}`;
       await sql`UPDATE sales SET client_name=${name},updated_at=NOW() WHERE client_id=${id}`;
       return res.status(200).json({ok:true});
     }
@@ -230,10 +230,18 @@ export default async function handler(req,res){
     if(a==='createProduct'){
       const name=String(b.name||'').trim(),price=num(b.price);
       if(!name || !Number.isFinite(price) || price<0) throw new Error('Escribe un nombre y un precio válido.');
-      const r=await sql`INSERT INTO products(name,sale_price,active) VALUES(${name},${price},TRUE) ON CONFLICT(name) DO UPDATE SET sale_price=EXCLUDED.sale_price,active=TRUE,updated_at=NOW() RETURNING id,code`;
+      const unit=b.unit==='PZA'?'PZA':'KG';
+      const r=await sql`INSERT INTO products(name,sale_price,active,unit) VALUES(${name},${price},TRUE,${unit}) ON CONFLICT(name) DO UPDATE SET sale_price=EXCLUDED.sale_price,active=TRUE,updated_at=NOW(),unit=EXCLUDED.unit RETURNING id,code`;
       return res.status(200).json({ok:true,id:Number(r[0].id),code:Number(r[0].code)});
     }
     if(a==='updateProduct'){await sql`UPDATE products SET sale_price=${num(b.price)},updated_at=NOW() WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
+    if(a==='updateProductUnit'){
+      const id=Number(b.id),unit=String(b.unit||'');
+      if(!Number.isSafeInteger(id)||id<1||!['KG','PZA'].includes(unit))return res.status(400).json({ok:false,error:'Unidad inválida.'});
+      const rows=await sql`UPDATE products SET unit=${unit},updated_at=NOW() WHERE id=${id} AND active=TRUE RETURNING id`;
+      if(!rows.length)return res.status(404).json({ok:false,error:'Producto no encontrado.'});
+      return res.status(200).json({ok:true});
+    }
     if(a==='renameProduct'){
       const id=Number(b.id),name=typeof b.name==='string'?b.name.trim():'';
       if(!Number.isSafeInteger(id)||id<1||!name||name.length>180)
@@ -326,27 +334,23 @@ export default async function handler(req,res){
       }
     }
 
-    if(a==='createOrder'){
-      const items=Array.isArray(b.items)?b.items:[];const total=items.reduce((s,i)=>s+num(i.qty)*num(i.cost),0);const provider=String(b.provider||'Sin proveedor');const providerId=await findProvider(provider);
-      const r=await sql`INSERT INTO orders(order_date,provider_id,provider_name,notes,total) VALUES(${String(b.date||'')},${providerId},${provider},${String(b.notes||'')},${total}) RETURNING id`;
-      const id=Number(r[0].id);
-      for(const i of items){const productId=await findProductId(i.product);await sql`INSERT INTO order_items(order_id,product_id,product_name,quantity_kg,unit_cost,subtotal) VALUES(${id},${productId},${String(i.product)},${num(i.qty)},${num(i.cost)},${num(i.qty)*num(i.cost)})`}
-      return res.status(200).json({ok:true,id});
-    }
-    if(a==='updateOrder'){
-      const id=Number(b.id),items=Array.isArray(b.items)?b.items:[];
-      if(!id) throw new Error('Pedido inválido.');
-      if(!items.length) throw new Error('El pedido debe tener productos.');
-      const provider=String(b.provider||'Sin proveedor');
-      const providerId=await findProvider(provider);
-      const total=items.reduce((s,i)=>s+num(i.qty)*num(i.cost),0);
-      await sql`UPDATE orders SET order_date=${String(b.date||'')},provider_id=${providerId},provider_name=${provider},notes=${String(b.notes||'')},total=${total},updated_at=NOW() WHERE id=${id}`;
-      await sql`DELETE FROM order_items WHERE order_id=${id}`;
-      for(const i of items){
-        const productId=await findProductId(i.product);
-        await sql`INSERT INTO order_items(order_id,product_id,product_name,quantity_kg,unit_cost,subtotal) VALUES(${id},${productId},${String(i.product)},${num(i.qty)},${num(i.cost)},${num(i.qty)*num(i.cost)})`;
+    if(a==='createOrder'||a==='updateOrder'){
+      const id=a==='updateOrder'?Number(b.id):null;
+      if(a==='updateOrder'&&(!Number.isSafeInteger(id)||id<1))return res.status(400).json({ok:false,error:'Pedido inválido.'});
+      let providerId=b.providerId==null||b.providerId===''?null:Number(b.providerId);
+      if(b.providerId===undefined&&b.provider)providerId=await findProvider(String(b.provider));
+      if(providerId!==null&&(!Number.isSafeInteger(providerId)||providerId<1))return res.status(400).json({ok:false,error:'Proveedor inválido.'});
+      const items=Array.isArray(b.items)?b.items:[];
+      try{
+        const rows=await sql`SELECT memo_save_order_v2(${id}::bigint,${String(b.date||'')}::date,${providerId}::bigint,${String(b.provider||'Sin proveedor')}::text,${String(b.notes||'')}::text,${JSON.stringify(items)}::jsonb) AS result`;
+        const result=rows[0]?.result;
+        if(!result)throw Error('No se confirmó el pedido.');
+        return res.status(200).json(typeof result==='string'?JSON.parse(result):result);
+      }catch(e){
+        if(e.code==='P0001')return res.status(400).json({ok:false,rejected:true,error:e.message});
+        if(['42883','42703','42P01'].includes(e.code))return res.status(503).json({ok:false,rejected:true,error:'Ejecuta primero organizar-memo.sql en Neon.'});
+        throw e;
       }
-      return res.status(200).json({ok:true});
     }
     if(a==='updateSaleDate'){
       const id=Number(b.id),date=String(b.date||'');
