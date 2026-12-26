@@ -1273,6 +1273,7 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
 .cleanup-dialog .cleanup-summary{background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;display:grid;gap:8px}
 .cleanup-summary>div{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:14px}
 .cleanup-summary strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cleanup-summary>[hidden]{display:none!important}
 .cleanup-summary .cleanup-balance{border-top:1px solid var(--line);padding-top:10px;font-weight:800;color:var(--red);font-size:17px}
 .cleanup-dialog p{font-size:14px;line-height:1.5;color:var(--muted);margin:10px 0}
 .cleanup-dialog label{display:block;font-weight:800;font-size:14px;margin:12px 0 5px;color:var(--text)}
@@ -1843,6 +1844,11 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
           <div class="report-kpi"><span>Clientes</span><strong id="closeClients">0</strong><small>Clientes atendidos</small></div>
         </div>
 
+        <div class="cleanup-card">
+          <div><strong>Limpieza de pruebas del día</strong><small>Elimina solo movimientos de la fecha seleccionada. Conserva clientes y productos.</small></div>
+          <button id="cleanupDayButton" class="cleanup-action" type="button" onclick="openDayCleanup('day')" disabled>Reiniciar día</button>
+        </div>
+
         <div class="report-grid">
           <div class="report-box">
             <div class="report-box-head"><h3>Top del día</h3><span>Lo más relevante</span></div>
@@ -1852,6 +1858,10 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
             <div class="report-box-head"><h3>Resumen de productos</h3><span>Venta del día</span></div>
             <div id="closeProducts"></div>
           </div>
+        </div>
+        <div class="report-box" style="margin-top:16px">
+          <div class="report-box-head"><h3>Movimientos del día</h3><span>Ventas y abonos</span></div>
+          <div id="closeDayMovements"></div>
         </div>
       </div>
     </section>
@@ -2021,10 +2031,12 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
   <div class="cleanup-summary">
     <div><span>Ventas a eliminar</span><strong id="cleanupCount">0</strong></div>
     <div><span>Total de esas ventas</span><strong id="cleanupSalesTotal">$0.00</strong></div>
-    <div><span>Pagos asociados a esas ventas</span><strong id="cleanupPaidTotal">$0.00</strong></div>
+    <div><span id="cleanupPaidLabel">Pagos asociados a esas ventas</span><strong id="cleanupPaidTotal">$0.00</strong></div>
     <div class="cleanup-balance"><span>Saldo que se quitará</span><strong id="cleanupBalance">$0.00</strong></div>
+    <div id="cleanupDayPaymentsRow" hidden><span>Abonos a eliminar</span><strong id="cleanupDayPayments">0</strong></div>
+    <div id="cleanupReopenedRow" hidden><span>Deuda que se restituirá</span><strong id="cleanupReopened">$0.00</strong></div>
   </div>
-  <p>Se quitarán las ventas indicadas, sus productos vendidos y abonos vinculados de los reportes e inventario. Se conservará un respaldo en Neon. No se borrarán clientes ni ventas liquidadas.</p>
+  <p id="cleanupWarning">Se quitarán las ventas indicadas, sus productos vendidos y abonos vinculados de los reportes e inventario. Se conservará un respaldo en Neon. No se borrarán clientes ni ventas liquidadas.</p>
   <p><strong>Úsalo solo si todos los registros seleccionados son pruebas.</strong></p>
   <label for="cleanupConfirmation">Escribe <span id="cleanupConfirmationWord"></span></label>
   <input id="cleanupConfirmation" autocomplete="off" autocapitalize="characters" spellcheck="false" oninput="updateCleanupButton()">
@@ -3895,6 +3907,10 @@ function openCreditCleanup(scope,clientId=null,saleId=null){
   const list=cleanupCandidates(scope,clientId,saleId);
   if(!list.length){alert('No hay créditos pendientes que eliminar.');return;}
   const client=db.clients.find(c=>String(c.id)===String(clientId));
+  document.getElementById('cleanupDayPaymentsRow').hidden=true;
+  document.getElementById('cleanupReopenedRow').hidden=true;
+  document.getElementById('cleanupPaidLabel').textContent='Pagos asociados a esas ventas';
+  document.getElementById('cleanupWarning').textContent='Se quitarán las ventas indicadas, sus productos vendidos y abonos vinculados de los reportes e inventario. Se conservará un respaldo en Neon. No se borrarán clientes ni ventas liquidadas.';
   cleanupDraft={requestId:uuidForVisit(),scope,clientId,saleId,snapshot:makeCleanupSnapshot(list),
     confirmation:scope==='all'?'REINICIAR COBRANZA':'ELIMINAR'};
   document.getElementById('cleanupTitle').textContent=scope==='all'?'Reiniciar cobranza de prueba':scope==='client'?'Limpiar cobranza de '+(client?.name||'cliente'):'Eliminar crédito #'+saleId;
@@ -3911,6 +3927,63 @@ function openCreditCleanup(scope,clientId=null,saleId=null){
   updateCleanupButton();
   document.getElementById('creditCleanupDialog').showModal();
 }
+function dayCleanupPlan(scope,date,targetId=null){
+  const sales=(db.sales||[]).filter(s=>safeDateOnly(s.date)===date&&(scope==='day'||(scope==='sale'&&Number(s.id)===Number(targetId))));
+  const deletedIds=new Set(sales.map(s=>String(s.id)));
+  const crossDate=(db.payments||[]).some(p=>deletedIds.has(String(p.saleId))&&safeDateOnly(p.date)!==date);
+  const payments=(db.payments||[]).filter(p=>safeDateOnly(p.date)===date&&(scope==='day'||(scope==='payment'&&Number(p.id)===Number(targetId))||(scope==='sale'&&deletedIds.has(String(p.saleId)))));
+  const affectedIds=new Set([...deletedIds,...payments.map(p=>String(p.saleId))]);
+  const affected=(db.sales||[]).filter(s=>affectedIds.has(String(s.id)));
+  const reopened=historyMoneySum(payments.filter(p=>!deletedIds.has(String(p.saleId))),'amount');
+  const snapshot={sales:makeCleanupSnapshot(affected),payments:payments.map(p=>({id:Number(p.id),saleId:p.saleId==null?null:Number(p.saleId),date:safeDateOnly(p.date),amount:Number(p.amount)})).sort((a,b)=>a.id-b.id)};
+  const paidCents=Math.round(historyMoneySum(sales,'paidAmount')*100)+Math.round(reopened*100);
+  return {sales,payments,affected,snapshot,crossDate,reopened,paid:paidCents/100,missing:payments.some(p=>!affected.some(s=>String(s.id)===String(p.saleId)))};
+}
+function openDayCleanup(scope,targetId=null){
+  if(!document.body.classList.contains('admin-mode')||cleanupBusy||!['day','sale','payment'].includes(scope))return;
+  const date=document.getElementById('closeDayDate').value;
+  const plan=dayCleanupPlan(scope,date,targetId);
+  if(!plan.sales.length&&!plan.payments.length){alert('No hay movimientos que eliminar.');return;}
+  if(plan.crossDate){alert('Una venta tiene abonos de otra fecha. Si esos abonos también son pruebas, elimínalos primero desde su propia fecha.');return;}
+  if(plan.missing){alert('Hay un abono sin venta vinculada. Se necesita una revisión antes de eliminarlo.');return;}
+  cleanupDraft={requestId:uuidForVisit(),dayCleanup:true,scope,date,targetId,snapshot:plan.snapshot,confirmation:scope==='day'?'REINICIAR DIA':'ELIMINAR'};
+  document.getElementById('cleanupTitle').textContent=scope==='day'?'Reiniciar día de prueba':scope==='sale'?'Eliminar venta #'+targetId:'Eliminar abono #'+targetId;
+  document.getElementById('cleanupIntro').textContent=shortDate(date)+' · '+(scope==='day'?'Se eliminarán TODOS los movimientos de la fecha seleccionada, incluidas las ventas pagadas.':scope==='sale'?'Se eliminará la venta y los abonos vinculados de ese día.':'Se eliminará únicamente el abono seleccionado.');
+  document.getElementById('cleanupCount').textContent=String(plan.sales.length);
+  document.getElementById('cleanupSalesTotal').textContent=money(historyMoneySum(plan.sales,'amount'));
+  document.getElementById('cleanupPaidLabel').textContent='Cobros que se quitarán';
+  document.getElementById('cleanupPaidTotal').textContent=money(plan.paid);
+  document.getElementById('cleanupBalance').textContent=money(historyMoneySum(plan.sales,'pendingAmount'));
+  document.getElementById('cleanupDayPaymentsRow').hidden=false;
+  document.getElementById('cleanupDayPayments').textContent=String(plan.payments.length);
+  document.getElementById('cleanupReopenedRow').hidden=false;
+  document.getElementById('cleanupReopened').textContent=money(plan.reopened);
+  document.getElementById('cleanupWarning').textContent='Se corregirán las ventas, el inventario y los reportes. Si un abono pertenece a una venta que se conserva, se restaurará su deuda. Se respaldarán los registros en Neon. No se borrarán clientes, productos ni pedidos.';
+  document.getElementById('cleanupConfirmationWord').textContent=cleanupDraft.confirmation;
+  document.getElementById('cleanupConfirmation').value='';
+  document.getElementById('cleanupAdminKey').value='';
+  document.getElementById('cleanupError').textContent='';
+  document.getElementById('cleanupConfirmButton').textContent=scope==='day'?'Reiniciar día':'Eliminar pruebas';
+  updateCleanupButton();
+  document.getElementById('creditCleanupDialog').showModal();
+}
+function renderDayMovements(date,sales){
+  const payments=(db.payments||[]).filter(p=>safeDateOnly(p.date)===date);
+  const button=document.getElementById('cleanupDayButton'),el=document.getElementById('closeDayMovements');
+  if(!el||!button)return;
+  button.disabled=sales.length+payments.length===0;
+  const saleRows=sales.map(s=>`<div class="cleanup-card"><div><strong>${htmlSafe(s.client||s.concept||'Cliente')} · Venta #${Number(s.id)} · ${money(s.amount)}</strong>
+    <small>${(s.items||[]).map(i=>htmlSafe(i.product)+' · '+kilos(i.qty)).join('; ')||'Sin detalle de productos'}</small><small>Pagado: ${money(s.paidAmount)} · Pendiente: ${money(s.pendingAmount)}</small></div>
+    <button class="cleanup-action" type="button" onclick="openDayCleanup('sale',${Number(s.id)})">Eliminar venta</button></div>`);
+  const paymentRows=payments.map(p=>{
+    const sale=(db.sales||[]).find(s=>String(s.id)===String(p.saleId));
+    const client=(db.clients||[]).find(c=>String(c.id)===String(p.clientId));
+    return `<div class="cleanup-card"><div><strong>${htmlSafe(sale?.client||client?.name||'Cliente')} · Abono #${Number(p.id)} · ${money(p.amount)}</strong><small>${sale?'Aplicado a venta #'+Number(sale.id)+' del '+shortDate(sale.date):'Abono sin venta vinculada'}</small></div>
+      <button class="cleanup-action" type="button" onclick="openDayCleanup('payment',${Number(p.id)})">Eliminar abono</button></div>`;
+  });
+  el.innerHTML=[...saleRows,...paymentRows].join('')||'<p style="color:var(--muted)">Sin movimientos en esta fecha.</p>';
+}
+
 function updateCleanupButton(){
   const btn=document.getElementById('cleanupConfirmButton');
   if(!btn)return;
@@ -3935,20 +4008,20 @@ async function submitCreditCleanup(){
   cleanupBusy=true;btn.disabled=true;cancel.disabled=true;btn.textContent='Guardando respaldo…';error.textContent='';
   let result;
   try{
-    result=await apiRequest('cleanupCredits',{...draft,adminKey:key});
+    result=await apiRequest(draft.dayCleanup?'cleanupDay':'cleanupCredits',{...draft,adminKey:key});
     if(result.ok!==true)throw Error('No pudimos confirmar el resultado.');
   }catch(e){
     error.textContent=e.rejected?e.message:'No se confirmó la limpieza. Puedes reintentar sin cambiar los datos; no se duplicará el respaldo. '+e.message;
     return;
   }finally{
     cleanupBusy=false;cancel.disabled=false;
-    btn.textContent=draft.scope==='all'?'Reiniciar cobranza':'Eliminar pruebas';
+    btn.textContent=draft.dayCleanup&&draft.scope==='day'?'Reiniciar día':draft.scope==='all'?'Reiniciar cobranza':'Eliminar pruebas';
     updateCleanupButton();
   }
   closeCreditCleanup();
   closeCreditDetail();
   try{
-    await refreshData('Créditos de prueba eliminados: '+result.deletedSales);
+    await refreshData(draft.dayCleanup?'Pruebas eliminadas: '+result.deletedSales+' ventas, '+result.deletedPayments+' abonos.':'Créditos de prueba eliminados: '+result.deletedSales);
     if(draft.clientId!=null&&cleanupCandidates('client',draft.clientId).length)openCreditDetail(draft.clientId);
   }catch(e){alert('La limpieza se completó y quedó respaldada. Recarga la página para ver los saldos actualizados.');}
 }
@@ -4048,6 +4121,7 @@ function renderCloseDay(){
   if(!closeDayDate.value)closeDayDate.value=new Date().toISOString().slice(0,10);
   const date=closeDayDate.value;
   const sales=db.sales.filter(s=>s.date===date);
+  renderDayMovements(date,sales);
   const sold=sales.reduce((sum,s)=>sum+Number(s.amount||0),0);
   const collected=cashCollectedOn(date);
   const pending=sales.reduce((sum,s)=>sum+Number(s.pendingAmount||0),0);
