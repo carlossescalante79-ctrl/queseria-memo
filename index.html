@@ -1297,6 +1297,28 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
 .cleanup-dialog .form-actions>button{flex:1;min-height:44px}
 @media(max-width:480px){.cleanup-card .cleanup-action{width:100%}.cleanup-dialog{padding:15px}.cleanup-dialog .form-actions{flex-direction:column}}
 </style>
+<style>
+.provider-prices-description{color:var(--muted);margin:4px 0 18px;line-height:1.5;font-size:14px}
+.provider-price-notice{border:1px solid var(--line);background:var(--cream);padding:12px;border-radius:10px;margin:12px 0;line-height:1.45}
+.provider-price-notice[hidden]{display:none}
+.provider-price-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:18px 0 10px}
+.provider-price-toolbar small{display:block;color:var(--muted);margin-top:4px}
+.provider-price-toolbar button:disabled{opacity:.5;cursor:not-allowed}
+.provider-price-table{width:100%;min-width:0!important}
+.provider-price-table .purchase-code{font-weight:800;color:var(--green);background:var(--cream);border:1px solid var(--line);border-radius:8px;padding:6px 9px;display:inline-block}
+.provider-price-input{display:flex;align-items:center;gap:6px;max-width:180px}
+.provider-price-input input{min-width:0;width:100%;font-size:16px}
+@media(max-width:600px){
+ .provider-price-table,.provider-price-table tbody{display:block;width:100%}
+ .provider-price-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .provider-price-table tbody tr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+ .provider-price-table td{padding:0;border:none;min-width:0;overflow-wrap:anywhere}
+ .provider-price-table .purchase-cost-cell{grid-column:1 / 3}
+ .provider-price-input{max-width:100%}
+ .provider-price-input input{min-height:44px}
+ .provider-price-toolbar button{width:100%;min-height:44px}
+}
+</style>
 </head>
 <body>
 <div class="role-gate" id="roleGate">
@@ -1334,7 +1356,8 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
       <button class="menu-btn" data-view="receivables" onclick="showView('receivables')"><span class="ico">💳</span>Cobranza</button>
       <button class="menu-btn" data-view="monthly" onclick="showView('monthly')"><span class="ico">📊</span>Vista mensual</button>
       <button class="menu-btn" data-view="report" onclick="showView('report')"><span class="ico">📈</span>Reporte de ventas</button>
-      <button class="menu-btn" data-view="products" onclick="showView('products')"><span class="ico">🧀</span>Productos y precios</button>
+      <button class="menu-btn" data-view="products" onclick="showView('products')"><span class="ico">🧀</span>Productos y precios clientes</button>
+      <button class="menu-btn" data-view="providerPricing" onclick="showView('providerPricing')"><span class="ico">🏷️</span>Precios proveedor</button>
       <button class="menu-btn" data-view="inventory" onclick="showView('inventory')"><span class="ico">📦</span>Inventario</button>
       <button class="menu-btn" data-view="closeDay" onclick="showView('closeDay')"><span class="ico">🧾</span>Cierre del día</button>
       <button class="menu-btn" data-view="providers" onclick="showView('providers')"><span class="ico">🚚</span>Proveedores</button>
@@ -1368,7 +1391,7 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
           <h2>Nuevo pedido</h2>
           <div class="form-grid">
             <div><label>Fecha del pedido</label><input id="orderDate" type="date"></div>
-            <div><label>Proveedor</label><select id="orderProvider"></select></div>
+            <div><label>Proveedor</label><select id="orderProvider" onchange="refreshOrderSupplierCosts()"></select></div>
           </div>
 
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px">
@@ -1791,20 +1814,37 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
 
     <section id="products" class="view">
       <div class="generic-card">
-        <h2>Productos y precios</h2>
+        <h2>Productos y precios clientes</h2>
         <div class="form-grid">
           <div><label>Producto</label><input id="productName" placeholder="Ej. Crema"></div>
-          <div><label>Precio por kg</label><input id="productPrice" type="number" min="0" step="0.01"></div>
+          <div><label>Precio de venta por kg</label><input id="productPrice" type="number" min="0" step="0.01"></div>
         </div>
         <div class="form-actions"><button class="btn green" onclick="addProduct()">Guardar producto</button></div>
         <div class="catalog-search">
           <label for="productCatalogSearch">Buscar producto</label>
           <input id="productCatalogSearch" placeholder="Nombre o código, ej. 15" oninput="renderProductCatalog()">
         </div>
-        <table class="simple-table product-code-table"><thead><tr><th scope="col">Código</th><th scope="col">Producto</th><th scope="col">Precio por kg</th><th scope="col"></th></tr></thead><tbody id="productsBody"></tbody></table>
+        <table class="simple-table product-code-table"><thead><tr><th scope="col">Código</th><th scope="col">Producto</th><th scope="col">Precio de venta por kg</th><th scope="col"></th></tr></thead><tbody id="productsBody"></tbody></table>
       </div>
     </section>
 
+
+    <section id="providerPricing" class="view">
+      <div class="generic-card">
+        <h2>Precios proveedor</h2>
+        <p class="provider-prices-description">Costos de compra por kilo. Se utilizan en los pedidos nuevos, sin modificar los precios de venta.</p>
+        <div id="providerPricingUnavailable" class="provider-price-notice" hidden>Falta instalar precios-proveedor.sql en Neon. Los demás módulos siguen disponibles.</div>
+        <div class="form-grid">
+          <div><label for="purchaseProviderSelect">Proveedor</label><select id="purchaseProviderSelect" onchange="changePurchaseProvider(this.value)"></select></div>
+          <div><label for="purchaseProductSearch">Buscar producto</label><input id="purchaseProductSearch" placeholder="Nombre o código" oninput="renderPurchasePriceRows()"></div>
+        </div>
+        <div class="provider-price-toolbar">
+          <div><strong id="purchasePriceCount">0 productos con precio</strong><small id="purchasePriceStatus" aria-live="polite"></small></div>
+          <button class="btn green" type="button" id="savePurchasePricesBtn" onclick="savePurchasePrices()" disabled>Guardar precios</button>
+        </div>
+        <table class="simple-table provider-price-table"><thead><tr><th>Código</th><th>Producto</th><th>Costo por kg</th></tr></thead><tbody id="purchasePriceRows"></tbody></table>
+      </div>
+    </section>
 
     <section id="inventory" class="view">
       <div class="generic-card">
@@ -2192,6 +2232,8 @@ applyTheme(getTheme());
 let db={
   products:[],
   providers:[],
+  providerPrices:[],
+  providerPricingReady:false,
   orders:[],
   sales:[],
   clients:[],
@@ -2220,6 +2262,8 @@ async function loadData(){
   db={
     products:data.products||[],
     providers:data.providers||[],
+    providerPrices:data.providerPrices||[],
+    providerPricingReady:data.providerPricingReady===true,
     orders:data.orders||[],
     sales:data.sales||[],
     clients:data.clients||[],
@@ -2324,6 +2368,7 @@ function showView(id){
   if(id==='monthly')renderMonthly();
   if(id==='report')renderReport();
   if(id==='inventory')renderInventory();
+  if(id==='providerPricing')renderProviderPricing();
   if(id==='closeDay')renderCloseDay();
 }
 function openNewOrder(){
@@ -2480,6 +2525,90 @@ function renderProviders(){
   const current=orderProvider.value;
   orderProvider.innerHTML=providerOptions();
   orderProvider.value=[...orderProvider.options].some(o=>o.value===current)?current:'Sin proveedor';
+  refreshOrderSupplierCosts();
+}
+
+let purchaseProviderId='';
+let purchasePricesSaving=false;
+let purchasePriceDraft=new Map();
+
+function getPurchaseCost(providerId,productId){
+  return (db.providerPrices||[]).find(p=>Number(p.providerId)===Number(providerId)&&Number(p.productId)===Number(productId))?.cost??null;
+}
+function orderPurchaseCost(providerName,productName){
+  // Nunca utilizar el precio de venta como costo de compra.
+  const providers=(db.providers||[]).filter(p=>p.name===providerName);
+  const product=(db.products||[]).find(p=>p.name===productName);
+  if(providers.length!==1||!product)return '';
+  return getPurchaseCost(providers[0].id,product.id)??'';
+}
+function renderProviderPricing(){
+  const select=document.getElementById('purchaseProviderSelect');
+  if(!select)return;
+  const list=(db.providers||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  if(!list.some(p=>String(p.id)===purchaseProviderId)){
+    purchaseProviderId=list.length?String(list[0].id):'';
+    purchasePriceDraft.clear();
+  }
+  select.innerHTML=list.map(p=>`<option value="${Number(p.id)}">${htmlSafe(p.name)}</option>`).join('')||'<option value="">Registra un proveedor primero</option>';
+  select.value=purchaseProviderId;
+  select.disabled=purchasePricesSaving||!db.providerPricingReady||!list.length;
+  document.getElementById('providerPricingUnavailable').hidden=db.providerPricingReady;
+  renderPurchasePriceRows();
+}
+function changePurchaseProvider(value){
+  if(purchasePricesSaving)return;
+  if(purchasePriceDraft.size&&!confirm('Hay precios sin guardar. ¿Descartar los cambios y cambiar de proveedor?')){
+    document.getElementById('purchaseProviderSelect').value=purchaseProviderId;return;
+  }
+  purchaseProviderId=String(value);purchasePriceDraft.clear();
+  renderProviderPricing();
+}
+function renderPurchasePriceRows(){
+  const tbody=document.getElementById('purchasePriceRows');
+  if(!tbody)return;
+  const query=normalizedProductText(document.getElementById('purchaseProductSearch').value).replace(/^#/,'');
+  const products=sortedProducts().filter(p=>!query||(/^\d+$/.test(query)?productCode(p)===query.replace(/^0+(?=\d)/,''):normalizedProductText(p.name).includes(query)));
+  if(!purchaseProviderId||!db.providerPricingReady){
+    tbody.innerHTML='<tr><td colspan="3" style="color:var(--muted)">Selecciona un proveedor con la función habilitada.</td></tr>';
+  }else{
+    tbody.innerHTML=products.map(p=>{
+      const id=Number(p.id),cost=purchasePriceDraft.has(id)?purchasePriceDraft.get(id):getPurchaseCost(purchaseProviderId,id);
+      return `<tr><td><span class="purchase-code">${htmlSafe(productCode(p))}</span></td><td><strong>${htmlSafe(p.name)}</strong></td><td class="purchase-cost-cell"><div class="provider-price-input"><span>$</span><input type="number" inputmode="decimal" min="0" max="9999999999.99" step="0.01" aria-label="Costo por kilo de ${htmlSafe(p.name)}" placeholder="Sin precio" value="${htmlSafe(cost??'')}" oninput="changePurchasePrice(${id},this.value)" ${purchasePricesSaving?'disabled':''}><span>/kg</span></div></td></tr>`;
+    }).join('')||'<tr><td colspan="3" style="color:var(--muted)">No hay productos que coincidan.</td></tr>';
+  }
+  updatePurchasePriceStatus();
+}
+function changePurchasePrice(id,value){
+  if(purchasePricesSaving||!purchaseProviderId)return;
+  const cost=value===''?null:Number(value);
+  const previous=getPurchaseCost(purchaseProviderId,id);
+  if(cost===previous)purchasePriceDraft.delete(id);
+  else purchasePriceDraft.set(id,cost);
+  updatePurchasePriceStatus();
+}
+function updatePurchasePriceStatus(){
+  const count=(db.providerPrices||[]).filter(p=>String(p.providerId)===purchaseProviderId).length;
+  document.getElementById('purchasePriceCount').textContent=count+' productos con precio guardado';
+  document.getElementById('purchasePriceStatus').textContent=purchasePricesSaving?'Guardando…':purchasePriceDraft.size?purchasePriceDraft.size+' cambios sin guardar':'Deja vacío si aún no hay costo.';
+  document.getElementById('savePurchasePricesBtn').disabled=purchasePricesSaving||!db.providerPricingReady||!purchaseProviderId||!purchasePriceDraft.size;
+}
+async function savePurchasePrices(){
+  if(!document.body.classList.contains('admin-mode')||purchasePricesSaving||!purchaseProviderId||!purchasePriceDraft.size)return;
+  const providerId=Number(purchaseProviderId);
+  const prices=Array.from(purchasePriceDraft,([productId,cost])=>({productId,cost}));
+  if(prices.some(p=>p.cost!==null&&(!Number.isFinite(p.cost)||p.cost<0||p.cost>9999999999.99||Math.abs(p.cost*100-Math.round(p.cost*100))>0.0001)))return alert('Revisa los costos: deben ser no negativos y tener máximo dos decimales.');
+  purchasePricesSaving=true;renderProviderPricing();
+  try{
+    await apiRequest('saveProviderPrices',{providerId,prices});
+    for(const p of prices){
+      db.providerPrices=db.providerPrices.filter(x=>!(Number(x.providerId)===providerId&&Number(x.productId)===p.productId));
+      if(p.cost!==null)db.providerPrices.push({providerId,productId:p.productId,cost:p.cost});
+    }
+    purchasePriceDraft.clear();
+    refreshOrderSupplierCosts();toast('Precios del proveedor guardados');
+  }catch(e){alert(e.message)}
+  finally{purchasePricesSaving=false;renderProviderPricing();}
 }
 
 function renderClients(){
@@ -2565,7 +2694,7 @@ function renderSummary(){
     </div>`;
   if(typeof allKg!=='undefined') allKg.textContent=kilos(totalKg);
 }
-function renderAll(){renderOrders();renderDetail();renderProducts();renderProviders();renderClients();renderSummary();renderSales();renderMonthly();renderReceivables();renderInventory();renderCloseDay();renderPadrinoRoute();if(typeof reportYear!=='undefined')renderReport()}
+function renderAll(){renderOrders();renderDetail();renderProducts();renderProviders();renderProviderPricing();renderClients();renderSummary();renderSales();renderMonthly();renderReceivables();renderInventory();renderCloseDay();renderPadrinoRoute();if(typeof reportYear!=='undefined')renderReport()}
 
 async function addProduct(){
   const name=productName.value.trim(),price=Number(productPrice.value||0);
@@ -2643,10 +2772,10 @@ function prepareNewOrder(){
 saleDate.value=new Date().toISOString().slice(0,10);
 closeDayDate.value=new Date().toISOString().slice(0,10);
 monthPicker.value=new Date().toISOString().slice(0,7);
+  renderProviders();
   if(!orderRows.children.length){
     ['Crema','Tocino','Pasta','Pavo','Aros','Yogur','Panela','Oaxaca','Ranchero'].forEach(n=>addOrderRow(n))
   }
-  renderProviders()
 }
 function addOrderRow(product='',qty='',cost=''){
   const tr=document.createElement('tr');
@@ -2659,17 +2788,25 @@ function addOrderRow(product='',qty='',cost=''){
   orderRows.appendChild(tr);
   if(product)tr.querySelector('.row-product').value=product;
   const sel=tr.querySelector('.row-product');
-  if(cost===''){
-    const p=db.products.find(x=>x.name===sel.value);
-    tr.querySelector('.row-cost').value=p?.price??0;
-  }
+  const costInput=tr.querySelector('.row-cost');
+  tr.dataset.costMode=cost===''?'auto':'manual';
+  if(cost==='')costInput.value=orderPurchaseCost(orderProvider.value,sel.value);
   sel.onchange=()=>{
-    const p=db.products.find(x=>x.name===sel.value);
-    tr.querySelector('.row-cost').value=p?.price??0;
-    calcNewOrder()
+    tr.dataset.costMode='auto';
+    costInput.value=orderPurchaseCost(orderProvider.value,sel.value);
+    calcNewOrder();
   };
-  tr.querySelectorAll('input').forEach(x=>x.oninput=calcNewOrder);
+  tr.querySelector('.row-qty').oninput=calcNewOrder;
+  costInput.oninput=()=>{tr.dataset.costMode='manual';calcNewOrder();};
   calcNewOrder()
+}
+function refreshOrderSupplierCosts(){
+  document.querySelectorAll('#orderRows tr').forEach(tr=>{
+    if(tr.dataset.costMode!=='manual'){
+      tr.querySelector('.row-cost').value=orderPurchaseCost(orderProvider.value,tr.querySelector('.row-product').value);
+    }
+  });
+  calcNewOrder();
 }
 function calcNewOrder(){
   let total=0;
@@ -2685,7 +2822,21 @@ function clearNewOrder(){
 saleDate.value=new Date().toISOString().slice(0,10);
 monthPicker.value=new Date().toISOString().slice(0,7);prepareNewOrder();calcNewOrder()
 }
+function orderCostsValid(rowSelector,productSelector,qtySelector,costSelector){
+  for(const row of document.querySelectorAll(rowSelector)){
+    const qty=Number(row.querySelector(qtySelector).value||0);
+    if(qty<=0)continue;
+    const product=row.querySelector(productSelector).value;
+    const cost=row.querySelector(costSelector).value;
+    if(!product||cost.trim()===''||!Number.isFinite(Number(cost))||Number(cost)<0){
+      alert('Selecciona el producto y escribe su costo de compra. Si el costo es cero, escribe 0.');
+      return false;
+    }
+  }
+  return true;
+}
 async function saveNewOrder(){
+  if(!orderCostsValid('#orderRows tr','.row-product','.row-qty','.row-cost'))return;
   const items=[...document.querySelectorAll('#orderRows tr')].map(tr=>({
     product:tr.querySelector('.row-product').value,
     qty:Number(tr.querySelector('.row-qty').value||0),
@@ -3574,9 +3725,9 @@ function addEditOrderRow(product='',qty='',cost=''){
   editOrderRows.appendChild(tr);
   const sel=tr.querySelector('.edit-order-product');
   if(product) sel.value=product;
+  if(cost==='')tr.querySelector('.edit-order-cost').value=orderPurchaseCost(editOrderProvider.value,sel.value);
   sel.addEventListener('change',()=>{
-    const p=db.products.find(x=>x.name===sel.value);
-    if(p) tr.querySelector('.edit-order-cost').value=p.price||0;
+    tr.querySelector('.edit-order-cost').value=orderPurchaseCost(editOrderProvider.value,sel.value);
     calcEditOrderTotal();
   });
   tr.querySelectorAll('input').forEach(i=>i.addEventListener('input',calcEditOrderTotal));
@@ -3594,6 +3745,7 @@ function calcEditOrderTotal(){
   return total;
 }
 async function saveEditedOrder(){
+  if(!orderCostsValid('#editOrderRows tr','.edit-order-product','.edit-order-qty','.edit-order-cost'))return;
   const items=[...document.querySelectorAll('#editOrderRows tr')].map(tr=>({
     product:tr.querySelector('.edit-order-product').value,
     qty:Number(tr.querySelector('.edit-order-qty').value||0),
