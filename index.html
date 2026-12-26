@@ -1256,6 +1256,33 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
 .auto-account-warning[hidden]{display:none!important}
 #saveSaleButton:disabled{opacity:.6;cursor:wait}
 </style>
+<style>
+.cleanup-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:1px solid var(--red);border-radius:10px;background:var(--white);color:var(--red);font:inherit;font-weight:800;cursor:pointer}
+.cleanup-action:hover{background:var(--cream)}
+.cleanup-action:disabled{opacity:.5;cursor:not-allowed}
+.cleanup-primary{background:#a32626;border:1px solid #a32626;color:white}
+.cleanup-primary:hover{background:#861e1e}
+.cleanup-card{border:1px solid var(--line);border-radius:12px;background:var(--cream);padding:12px 14px;margin:15px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cleanup-card strong{font-size:15px;display:block;color:var(--text)}
+.cleanup-card small{display:block;margin-top:4px;color:var(--muted);line-height:1.4}
+#creditCleanupToolbar:empty{display:none}
+#unassignedReceivables[hidden],#cleanupOrphanHint[hidden]{display:none!important}
+.cleanup-dialog{box-sizing:border-box;width:min(500px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--white);color:var(--text)}
+.cleanup-dialog::backdrop{background:rgba(16,28,21,.64)}
+.cleanup-dialog h2{font-size:21px;line-height:1.2;color:var(--text);margin:0 0 10px;overflow-wrap:anywhere}
+.cleanup-dialog .cleanup-summary{background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;display:grid;gap:8px}
+.cleanup-summary>div{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:14px}
+.cleanup-summary strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cleanup-summary .cleanup-balance{border-top:1px solid var(--line);padding-top:10px;font-weight:800;color:var(--red);font-size:17px}
+.cleanup-dialog p{font-size:14px;line-height:1.5;color:var(--muted);margin:10px 0}
+.cleanup-dialog label{display:block;font-weight:800;font-size:14px;margin:12px 0 5px;color:var(--text)}
+.cleanup-dialog input{width:100%;min-height:44px;font-size:16px}
+.cleanup-dialog .cleanup-error{color:var(--red);font-size:14px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cleanup-dialog .cleanup-error:empty{display:none}
+.cleanup-dialog .form-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.cleanup-dialog .form-actions>button{flex:1;min-height:44px}
+@media(max-width:480px){.cleanup-card .cleanup-action{width:100%}.cleanup-dialog{padding:15px}.cleanup-dialog .form-actions{flex-direction:column}}
+</style>
 </head>
 <body>
 <div class="role-gate" id="roleGate">
@@ -1288,17 +1315,16 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
     </div>
 
     <nav class="menu">
-      <button class="menu-btn active" onclick="showView('ordersHub')"><span class="ico">▣</span>Pedidos</button>
-      <button class="menu-btn" onclick="showView('sales')"><span class="ico">💵</span>Registrar venta de hoy</button>
-      <button class="menu-btn" onclick="showView('clients')"><span class="ico">👥</span>Clientes</button>
-      <button class="menu-btn" onclick="showView('receivables')"><span class="ico">💳</span>Cobranza</button>
-      <button class="menu-btn" onclick="showView('monthly')"><span class="ico">📊</span>Vista mensual</button>
-      <button class="menu-btn" onclick="showView('report')"><span class="ico">📈</span>Reporte de ventas</button>
-      <button class="menu-btn" onclick="showView('products')"><span class="ico">🧀</span>Productos y precios</button>
-      <button class="menu-btn" onclick="showView('inventory')"><span class="ico">📦</span>Inventario</button>
-      <button class="menu-btn" onclick="showView('closeDay')"><span class="ico">🧾</span>Cierre del día</button>
-      <button class="menu-btn" onclick="showView('providers')"><span class="ico">🚚</span>Proveedores</button>
-      <button class="menu-btn" onclick="showView('backup')"><span class="ico">☁</span>Respaldo</button>
+      <button class="menu-btn active" data-view="ordersHub" onclick="showView('ordersHub')"><span class="ico">▣</span>Pedidos</button>
+      <button class="menu-btn" data-view="clients" onclick="showView('clients')"><span class="ico">👥</span>Clientes</button>
+      <button class="menu-btn" data-view="receivables" onclick="showView('receivables')"><span class="ico">💳</span>Cobranza</button>
+      <button class="menu-btn" data-view="monthly" onclick="showView('monthly')"><span class="ico">📊</span>Vista mensual</button>
+      <button class="menu-btn" data-view="report" onclick="showView('report')"><span class="ico">📈</span>Reporte de ventas</button>
+      <button class="menu-btn" data-view="products" onclick="showView('products')"><span class="ico">🧀</span>Productos y precios</button>
+      <button class="menu-btn" data-view="inventory" onclick="showView('inventory')"><span class="ico">📦</span>Inventario</button>
+      <button class="menu-btn" data-view="closeDay" onclick="showView('closeDay')"><span class="ico">🧾</span>Cierre del día</button>
+      <button class="menu-btn" data-view="providers" onclick="showView('providers')"><span class="ico">🚚</span>Proveedores</button>
+      <button class="menu-btn" data-view="backup" onclick="showView('backup')"><span class="ico">☁</span>Respaldo</button>
     </nav>
     <button class="theme-button" type="button" onclick="openThemeEditor()">🎨 Cambiar colores</button>
     <button class="role-switch" type="button" onclick="changeAppMode()">⇄ Cambiar vista</button>
@@ -1574,6 +1600,11 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
           <div class="report-kpi"><span>Mayor saldo</span><strong id="largestDebt">—</strong><small id="largestDebtAmount">$0.00</small></div>
         </div>
 
+        <div class="cleanup-card">
+          <div><strong>Limpieza de pruebas</strong><small>Elimina créditos pendientes de prueba, no simula abonos.</small><small id="cleanupOrphanHint" hidden></small></div>
+          <button id="cleanupAllButton" class="cleanup-action" type="button" onclick="openCreditCleanup('all')" disabled>Reiniciar cobranza</button>
+        </div>
+
         <div class="report-box" style="margin-top:16px">
           <div class="report-box-head">
             <h3>Registrar abono</h3>
@@ -1615,6 +1646,12 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
               <span>🗓 Ruta de Martes</span><span class="route-total" id="tuesdayRouteTotal">$0.00</span>
             </button>
             <div class="route-panel" id="tuesdayRoutePanel"><div id="tuesdayReceivablesList"></div></div>
+            <div id="unassignedReceivables" hidden>
+              <button class="route-toggle" type="button" onclick="toggleRoutePanel('unassignedRoutePanel',this)">
+                <span>Sin ruta asignada</span><span class="route-total" id="unassignedRouteTotal">$0.00</span>
+              </button>
+              <div class="route-panel" id="unassignedRoutePanel"><div id="unassignedReceivablesList"></div></div>
+            </div>
           </div>
         </div>
       </div>
@@ -1973,9 +2010,32 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
       </div>
       <button class="close-btn" type="button" onclick="closeCreditDetail()">×</button>
     </div>
+    <div id="creditCleanupToolbar"></div>
     <div id="creditDetailList" style="margin-top:14px"></div>
   </div>
 </div>
+
+<dialog id="creditCleanupDialog" class="cleanup-dialog" aria-labelledby="cleanupTitle" oncancel="if(cleanupBusy){event.preventDefault()}else{document.getElementById('cleanupAdminKey').value='';cleanupDraft=null}">
+  <h2 id="cleanupTitle">Eliminar créditos de prueba</h2>
+  <p id="cleanupIntro"></p>
+  <div class="cleanup-summary">
+    <div><span>Ventas a eliminar</span><strong id="cleanupCount">0</strong></div>
+    <div><span>Total de esas ventas</span><strong id="cleanupSalesTotal">$0.00</strong></div>
+    <div><span>Pagos asociados a esas ventas</span><strong id="cleanupPaidTotal">$0.00</strong></div>
+    <div class="cleanup-balance"><span>Saldo que se quitará</span><strong id="cleanupBalance">$0.00</strong></div>
+  </div>
+  <p>Se quitarán las ventas indicadas, sus productos vendidos y abonos vinculados de los reportes e inventario. Se conservará un respaldo en Neon. No se borrarán clientes ni ventas liquidadas.</p>
+  <p><strong>Úsalo solo si todos los registros seleccionados son pruebas.</strong></p>
+  <label for="cleanupConfirmation">Escribe <span id="cleanupConfirmationWord"></span></label>
+  <input id="cleanupConfirmation" autocomplete="off" autocapitalize="characters" spellcheck="false" oninput="updateCleanupButton()">
+  <label for="cleanupAdminKey">Clave privada de limpieza</label>
+  <input id="cleanupAdminKey" type="password" autocomplete="new-password" oninput="updateCleanupButton()">
+  <div id="cleanupError" class="cleanup-error" role="alert"></div>
+  <div class="form-actions">
+    <button type="button" class="btn light" id="cleanupCancelButton" onclick="closeCreditCleanup()">Cancelar</button>
+    <button type="button" class="cleanup-action cleanup-primary" id="cleanupConfirmButton" onclick="submitCreditCleanup()" disabled>Eliminar pruebas</button>
+  </div>
+</dialog>
 
 <div id="themeEditor" class="theme-overlay">
   <div class="theme-modal">
@@ -2219,6 +2279,7 @@ function renderPadrinoRoute(){
 }
 function showView(id){
   if(document.body.classList.contains('padrino-mode') && id!=='sales')return;
+  if(id==='sales'&&!document.body.classList.contains('padrino-mode'))return;
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   const target=document.getElementById(id);
   if(target) target.classList.add('active');
@@ -2229,11 +2290,8 @@ function showView(id){
   }
 
   document.querySelectorAll('.menu-btn').forEach(b=>b.classList.remove('active'));
-  const menuIndex={ordersHub:0,new:0,sales:1,clients:2,receivables:3,monthly:4,report:5,products:6,inventory:7,closeDay:8,providers:9,backup:10};
-  const idx=menuIndex[id];
-  if(idx!==undefined && document.querySelectorAll('.menu-btn')[idx]){
-    document.querySelectorAll('.menu-btn')[idx].classList.add('active');
-  }
+  const menuView=id==='new'?'ordersHub':id;
+  document.querySelector(`.menu-btn[data-view="${menuView}"]`)?.classList.add('active');
   if(id==='new')prepareNewOrder();
   if(id==='sales'){renderClients();renderSales();toggleSalePaymentFields();}
   if(id==='clients')renderClients();
@@ -3374,12 +3432,17 @@ function toggleRoutePanel(id,btn){
 }
 
 function renderReceivables(){
-  const rows=db.clients.map(c=>{
-    const sales=db.sales.filter(s=>s.clientId===c.id || (s.client||s.concept)===c.name);
-    return {client:c,balance:sales.reduce((sum,s)=>sum+Number(s.pendingAmount||0),0)};
-  }).filter(x=>x.balance>0).sort((a,b)=>b.balance-a.balance);
+  const rows=db.clients.map(c=>({client:c,balance:historyMoneySum(clientHistorySales(c),'pendingAmount')}))
+    .filter(x=>x.balance>0).sort((a,b)=>b.balance-a.balance);
 
-  const total=rows.reduce((s,x)=>s+x.balance,0);
+  const openSales=cleanupCandidates('all');
+  const total=historyMoneySum(openSales,'pendingAmount');
+  const cleanupAll=document.getElementById('cleanupAllButton');
+  if(cleanupAll)cleanupAll.disabled=openSales.length===0;
+  const matchedIds=new Set(db.clients.flatMap(c=>clientHistorySales(c).map(v=>String(v.id))));
+  const unmatched=openSales.filter(s=>!matchedIds.has(String(s.id)));
+  const orphanHint=document.getElementById('cleanupOrphanHint');
+  if(orphanHint){orphanHint.hidden=unmatched.length===0;orphanHint.textContent=unmatched.length?'Incluye '+money(historyMoneySum(unmatched,'pendingAmount'))+' de créditos sin cliente identificable.':'';}
   receivableTotal.textContent=money(total);
   receivableClients.textContent=rows.length;
   paymentsToday.textContent=money((db.payments||[]).filter(p=>p.date===new Date().toISOString().slice(0,10)).reduce((s,p)=>s+Number(p.amount||0),0));
@@ -3395,6 +3458,9 @@ function renderReceivables(){
 
   const monday=rows.filter(x=>x.client.route==='monday');
   const tuesday=rows.filter(x=>x.client.route==='tuesday');
+  const unassigned=rows.filter(x=>!['monday','tuesday'].includes(x.client.route));
+  document.getElementById('unassignedReceivables').hidden=unassigned.length===0;
+  document.getElementById('unassignedRouteTotal').textContent=money(unassigned.reduce((s,x)=>s+x.balance,0));
   mondayRouteTotal.textContent=money(monday.reduce((s,x)=>s+x.balance,0));
   tuesdayRouteTotal.textContent=money(tuesday.reduce((s,x)=>s+x.balance,0));
 
@@ -3409,6 +3475,7 @@ function renderReceivables(){
 
   mondayReceivablesList.innerHTML=draw(monday);
   tuesdayReceivablesList.innerHTML=draw(tuesday);
+  document.getElementById('unassignedReceivablesList').innerHTML=draw(unassigned);
 }
 
 
@@ -3650,9 +3717,10 @@ function toggleCreditAmountEditor(saleId,force){
 function openCreditDetail(clientId){
   const c=db.clients.find(x=>x.id===clientId);if(!c)return;
 
-  const credits=db.sales
-    .filter(s=>(s.clientId===clientId || (s.client||s.concept)===c.name) && Number(s.pendingAmount||0)>0)
+  const credits=clientHistorySales(c)
+    .filter(s=>Number(s.pendingAmount||0)>0)
     .sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
+  document.getElementById('creditCleanupToolbar').innerHTML=credits.length?`<div class="cleanup-card"><div><strong>Créditos de prueba de ${htmlSafe(c.name)}</strong><small>Saldo pendiente: ${money(historyMoneySum(credits,'pendingAmount'))}</small></div><button class="cleanup-action" type="button" onclick="openCreditCleanup('client',${Number(c.id)})">Limpiar cobranza del cliente</button></div>`:'';
 
   creditDetailTitle.textContent=c.name;
   creditDetailSubtitle.textContent=`Créditos pendientes · ${c.route==='monday'?'Ruta Lunes':c.route==='tuesday'?'Ruta Martes':'Sin ruta'}`;
@@ -3756,6 +3824,7 @@ function openCreditDetail(clientId){
         <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn light" id="creditAmountBtn_${s.id}" type="button" onclick="toggleCreditAmountEditor(${s.id})">✎ Editar monto</button>
           <button class="btn light" id="creditEditBtn_${s.id}" type="button" onclick="toggleCreditDateEditor(${s.id})">✎ Editar fecha del crédito</button>
+          <button class="cleanup-action" type="button" onclick="openCreditCleanup('sale',${Number(clientId)},${Number(s.id)})">Eliminar crédito de prueba</button>
         </div>
 
         <div id="creditAmountEditor_${s.id}" class="credit-edit-amount" style="display:none">
@@ -3806,6 +3875,83 @@ async function saveCreditAmount(saleId,clientId){
   }catch(e){alert(e.message)}
 }
 
+
+let cleanupDraft=null;
+let cleanupBusy=false;
+function cleanupCandidates(scope,clientId=null,saleId=null){
+  let list=db.sales||[];
+  if(scope!=='all'&&clientId!=null){
+    const client=db.clients.find(c=>String(c.id)===String(clientId));
+    list=client?clientHistorySales(client):[];
+  }
+  return list.filter(s=>Number(s.pendingAmount||0)>0&&(scope!=='sale'||String(s.id)===String(saleId)));
+}
+function makeCleanupSnapshot(list){
+  return list.map(s=>({id:Number(s.id),pending:Number(s.pendingAmount),paid:Number(s.paidAmount||0),
+    total:Number(s.amount||0),date:safeDateOnly(s.date)})).sort((a,b)=>a.id-b.id);
+}
+function openCreditCleanup(scope,clientId=null,saleId=null){
+  if(!document.body.classList.contains('admin-mode')||cleanupBusy||!['all','client','sale'].includes(scope))return;
+  const list=cleanupCandidates(scope,clientId,saleId);
+  if(!list.length){alert('No hay créditos pendientes que eliminar.');return;}
+  const client=db.clients.find(c=>String(c.id)===String(clientId));
+  cleanupDraft={requestId:uuidForVisit(),scope,clientId,saleId,snapshot:makeCleanupSnapshot(list),
+    confirmation:scope==='all'?'REINICIAR COBRANZA':'ELIMINAR'};
+  document.getElementById('cleanupTitle').textContent=scope==='all'?'Reiniciar cobranza de prueba':scope==='client'?'Limpiar cobranza de '+(client?.name||'cliente'):'Eliminar crédito #'+saleId;
+  document.getElementById('cleanupIntro').textContent=scope==='all'?'Se eliminarán TODOS los créditos que actualmente tienen saldo pendiente, de todas las rutas.':'Se eliminará '+(scope==='sale'?'este crédito pendiente.':'la cobranza pendiente de este cliente.');
+  document.getElementById('cleanupCount').textContent=String(list.length);
+  document.getElementById('cleanupSalesTotal').textContent=money(historyMoneySum(list,'amount'));
+  document.getElementById('cleanupPaidTotal').textContent=money(historyMoneySum(list,'paidAmount'));
+  document.getElementById('cleanupBalance').textContent=money(historyMoneySum(list,'pendingAmount'));
+  document.getElementById('cleanupConfirmationWord').textContent=cleanupDraft.confirmation;
+  document.getElementById('cleanupConfirmation').value='';
+  document.getElementById('cleanupAdminKey').value='';
+  document.getElementById('cleanupError').textContent='';
+  document.getElementById('cleanupConfirmButton').textContent=scope==='all'?'Reiniciar cobranza':'Eliminar pruebas';
+  updateCleanupButton();
+  document.getElementById('creditCleanupDialog').showModal();
+}
+function updateCleanupButton(){
+  const btn=document.getElementById('cleanupConfirmButton');
+  if(!btn)return;
+  const typed=document.getElementById('cleanupConfirmation').value.trim().toUpperCase();
+  const key=document.getElementById('cleanupAdminKey').value;
+  btn.disabled=cleanupBusy||!cleanupDraft||typed!==cleanupDraft.confirmation||key.length<12;
+}
+function closeCreditCleanup(){
+  if(cleanupBusy)return;
+  document.getElementById('cleanupAdminKey').value='';
+  cleanupDraft=null;
+  const dialog=document.getElementById('creditCleanupDialog');
+  if(dialog.open)dialog.close();
+}
+async function submitCreditCleanup(){
+  if(cleanupBusy||!cleanupDraft||!document.body.classList.contains('admin-mode'))return;
+  const typed=document.getElementById('cleanupConfirmation').value.trim().toUpperCase();
+  const key=document.getElementById('cleanupAdminKey').value;
+  if(typed!==cleanupDraft.confirmation||key.length<12)return;
+  const draft=cleanupDraft;
+  const btn=document.getElementById('cleanupConfirmButton'),cancel=document.getElementById('cleanupCancelButton'),error=document.getElementById('cleanupError');
+  cleanupBusy=true;btn.disabled=true;cancel.disabled=true;btn.textContent='Guardando respaldo…';error.textContent='';
+  let result;
+  try{
+    result=await apiRequest('cleanupCredits',{...draft,adminKey:key});
+    if(result.ok!==true)throw Error('No pudimos confirmar el resultado.');
+  }catch(e){
+    error.textContent=e.rejected?e.message:'No se confirmó la limpieza. Puedes reintentar sin cambiar los datos; no se duplicará el respaldo. '+e.message;
+    return;
+  }finally{
+    cleanupBusy=false;cancel.disabled=false;
+    btn.textContent=draft.scope==='all'?'Reiniciar cobranza':'Eliminar pruebas';
+    updateCleanupButton();
+  }
+  closeCreditCleanup();
+  closeCreditDetail();
+  try{
+    await refreshData('Créditos de prueba eliminados: '+result.deletedSales);
+    if(draft.clientId!=null&&cleanupCandidates('client',draft.clientId).length)openCreditDetail(draft.clientId);
+  }catch(e){alert('La limpieza se completó y quedó respaldada. Recarga la página para ver los saldos actualizados.');}
+}
 
 function normProductName(v){
   return String(v||'').trim().toLowerCase()
