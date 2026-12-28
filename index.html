@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Quesería Memo · Pedidos</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 :root{
   --green:#0f4d2f;
@@ -1079,7 +1079,17 @@ label,.detail-sub,.order-date,.order-provider,.rank-main small,
   padding:20px;
   background:linear-gradient(145deg,#083d26 0%,#0f5935 55%,#dba216 140%);
 }
-.role-gate.hidden{display:none}
+.role-gate.hidden{display:none!important;pointer-events:none}
+.role-gate{top:0;right:0;bottom:0;left:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.role-gate-card{max-width:760px}
+.role-option{touch-action:manipulation;pointer-events:auto;-webkit-tap-highlight-color:rgba(15,81,50,.15);min-width:0}
+.role-option:active,.role-option.role-selected{border-color:var(--green);background:var(--green-3)}
+.role-status{margin-top:18px;font-size:14px;line-height:1.5;color:var(--muted);min-height:22px}
+.role-status.error{color:var(--red);font-weight:700}
+.role-retry{margin-top:10px;min-height:44px;touch-action:manipulation}
+.role-retry[hidden],dialog:not([open]){display:none!important}
+dialog.memo-dialog-fallback[open]{display:block;position:fixed;z-index:5000;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;max-height:90vh;overflow:auto;box-shadow:0 0 0 100vmax rgba(0,0,0,.48)}
+@media(max-height:540px){.role-gate{display:flex;align-items:flex-start;justify-content:center}.role-gate-card{margin:auto 0}.role-option{min-height:0;padding:13px}.role-gate-logo{font-size:40px}.role-gate-card h1{font-size:27px}}
 .role-gate-card{
   width:min(760px,100%);
   padding:28px;
@@ -1173,11 +1183,19 @@ body.padrino-mode #sales .auto-flow{display:none}
 .add-product-bottom{display:flex;justify-content:flex-start;margin:12px 0 4px}
 .row-unit-label{display:block;color:var(--muted);font-size:12px;font-weight:700;margin-top:3px}
 .catalog-table-wrap{overflow-x:auto}
-.unified-catalog{min-width:720px}
+.unified-catalog{min-width:920px}
+.provider-cell{display:flex;flex-direction:column;gap:5px}
+.provider-cell select{font-size:13px}
+.provider-cell .small-delete{align-self:flex-start;font-size:12px}
+.order-product-filter{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px 16px;margin:12px 0}
+.order-product-filter small{grid-column:1/-1;color:var(--muted)}
+.order-all-products{display:flex;align-items:center;gap:7px;font-size:14px;margin-bottom:8px}
+.order-all-products input{width:19px!important;height:19px;flex:0 0 19px;accent-color:var(--green)}
+@media(max-width:650px){.order-product-filter{grid-template-columns:1fr}.order-all-products{margin-bottom:0}.provider-cell{min-width:0}.unified-catalog td:nth-child(3){grid-column:1/-1}}
 .unified-catalog input,.unified-catalog select{min-width:79px;width:100%;font-size:15px}
 .unified-catalog td{vertical-align:middle}
 .unified-catalog .catalog-actions{display:flex;flex-direction:column;gap:5px}
-@media(max-width:650px){.unified-catalog{min-width:0;display:block}.unified-catalog thead{display:none}.unified-catalog tbody{display:block}.unified-catalog tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}.unified-catalog td{display:block;padding:0;border:0;min-width:0}.unified-catalog td:nth-child(2){font-weight:800}.unified-catalog td:nth-child(3):before,.unified-catalog td:nth-child(4):before,.unified-catalog td:nth-child(5):before{display:block;color:var(--muted);font-size:13px;font-weight:700;margin-bottom:4px}.unified-catalog td:nth-child(3):before{content:'Precio proveedor'}.unified-catalog td:nth-child(4):before{content:'Precio público'}.unified-catalog td:nth-child(5):before{content:'Unidad'}.add-product-bottom .btn{width:100%}}
+@media(max-width:650px){.unified-catalog{min-width:0;display:block}.unified-catalog thead{display:none}.unified-catalog tbody{display:block}.unified-catalog tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}.unified-catalog td{display:block;padding:0;border:0;min-width:0}.unified-catalog td:nth-child(2){font-weight:800}.unified-catalog td:nth-child(3):before,.unified-catalog td:nth-child(4):before,.unified-catalog td:nth-child(5):before,.unified-catalog td:nth-child(6):before{display:block;color:var(--muted);font-size:13px;font-weight:700;margin-bottom:4px}.unified-catalog td:nth-child(3):before{content:'Proveedor'}.unified-catalog td:nth-child(4):before{content:'Precio proveedor'}.unified-catalog td:nth-child(5):before{content:'Precio público'}.unified-catalog td:nth-child(6):before{content:'Unidad'}.add-product-bottom .btn{width:100%}}
 </style>
 
 <style>
@@ -1332,25 +1350,44 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
  </style>
 </head>
 <body>
-<div class="role-gate" id="roleGate">
+<div class="role-gate" id="roleGate" aria-labelledby="roleGateTitle">
   <div class="role-gate-card">
     <div class="role-gate-logo">🧀</div>
-    <h1>Quesería Memo</h1>
+    <h1 id="roleGateTitle">Quesería Memo</h1>
     <p>¿Quién va a usar la página?</p>
     <div class="role-options">
-      <button class="role-option" type="button" onclick="chooseAppMode('admin')">
+      <button class="role-option" type="button" data-app-role="admin" onclick="memoRequestRole('admin')">
         <span class="role-option-icon">⚙️</span>
         <strong>Superadministrador</strong>
         <small>Acceso completo a pedidos, clientes, cobranza, reportes, inventario y configuración.</small>
       </button>
-      <button class="role-option" type="button" onclick="chooseAppMode('padrino')">
+      <button class="role-option" type="button" data-app-role="padrino" onclick="memoRequestRole('padrino')">
         <span class="role-option-icon">🚚</span>
         <strong>Vista Padrino</strong>
         <small>Una vista sencilla para registrar ventas y revisar la cobranza de la ruta del día.</small>
       </button>
     </div>
+    <div id="roleStatus" class="role-status" role="status" aria-live="polite">Conectando con la base de datos…</div>
+    <button id="roleRetry" class="btn light role-retry" type="button" onclick="memoRetryRole()" hidden>Reintentar conexión</button>
+    <noscript><p class="role-status error">Activa JavaScript en el navegador para entrar al sistema.</p></noscript>
   </div>
 </div>
+<script>
+/* Debe poder ejecutarse incluso en navegadores que no interpreten el código principal. */
+function memoUnsupported(){
+  var x=document.getElementById('roleStatus'),b=document.getElementById('roleRetry');
+  if(x){x.textContent='Este navegador no pudo iniciar la página. Ábrela en Chrome o actualiza el navegador de la tablet.';x.className='role-status error';}
+  if(b){b.hidden=false;b.textContent='Recargar página';}
+}
+function memoRequestRole(mode){
+  if(window.memoAppStarted&&typeof window.chooseAppMode==='function'){window.chooseAppMode(mode);}
+  else{memoUnsupported();}
+}
+function memoRetryRole(){
+  if(window.memoAppStarted&&typeof window.retryAppStartup==='function'){window.retryAppStartup();}
+  else{window.location.reload();}
+}
+</script>
 <div class="app" id="appRoot">
   <aside class="sidebar">
     <div class="logo-card">
@@ -1404,14 +1441,19 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
           <h2>Nuevo pedido</h2>
           <div class="form-grid">
             <div><label>Fecha del pedido</label><input id="orderDate" type="date"></div>
-            <div><label>Proveedor</label><select id="orderProvider" onchange="refreshOrderSupplierCosts()"></select></div>
+            <div><label>Proveedor</label><select id="orderProvider" onchange="changeOrderProvider()"></select></div>
           </div>
 
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px">
             <h3 style="margin:0">Productos</h3>
           </div>
 
-          <div class="products-editor">
+<div class="order-product-filter">
+          <div><label for="orderProductSearch">Buscar producto</label><input id="orderProductSearch" placeholder="Nombre o código" oninput="refreshProductSelects()"></div>
+          <label class="order-all-products"><input type="checkbox" id="orderShowAllProducts" onchange="refreshProductSelects()"> Mostrar todos los productos</label>
+          <small id="orderProductHint" aria-live="polite"></small>
+        </div>
+                  <div class="products-editor">
             <table>
               <thead><tr><th>Producto</th><th>Cantidad</th><th>Costo unitario</th><th>Subtotal</th><th></th></tr></thead>
               <tbody id="orderRows"></tbody>
@@ -1834,19 +1876,20 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
           <div><label>Producto</label><input id="productName" placeholder="Ej. Crema"></div>
           <div><label>Precio público</label><input id="productPrice" type="number" min="0" step="0.01"></div>
           <div><label>Unidad</label><select id="productUnit"><option>KG</option><option>PZA</option></select></div>
-          <div><label>Precio proveedor seleccionado (opcional)</label><input id="newPurchaseCost" type="number" min="0" step="0.01" placeholder="Sin precio"></div>
+          <div><label>Proveedor</label><select id="newProductProvider"><option value="">Sin asignar</option></select></div>
+          <div><label>Precio proveedor (opcional)</label><input id="newPurchaseCost" type="number" min="0" step="0.01" placeholder="Sin precio"></div>
         </div>
         <div class="form-actions"><button class="btn green" onclick="addProduct()">Guardar producto</button></div>
-        <div id="providerPricingUnavailable" class="provider-price-notice" hidden>Falta instalar organizar-memo.sql en Neon.</div>
+        <div id="providerPricingUnavailable" class="provider-price-notice" hidden>Falta instalar proveedores-por-producto.sql en Neon.</div>
         <div class="form-grid">
-          <div><label for="purchaseProviderSelect">Proveedor para precios de compra</label><select id="purchaseProviderSelect" onchange="changePurchaseProvider(this.value)"></select></div>
-          <div><label for="productCatalogSearch">Buscar producto</label><input id="productCatalogSearch" placeholder="Nombre o código, ej. 15" oninput="renderProductCatalog()"></div>
+          <div><label for="purchaseProviderSelect">Filtrar por proveedor</label><select id="purchaseProviderSelect" onchange="changePurchaseProvider(this.value)"></select></div>
+          <div><label for="productCatalogSearch">Buscar producto</label><input id="productCatalogSearch" placeholder="Nombre, código o proveedor" oninput="renderProductCatalog()"></div>
         </div>
         <div class="provider-price-toolbar">
           <div><strong id="purchasePriceCount">0 productos con precio</strong><small id="purchasePriceStatus" aria-live="polite"></small></div>
           <button class="btn green" type="button" id="savePurchasePricesBtn" onclick="savePurchasePrices()" disabled>Guardar precios proveedor</button>
         </div>
-        <div class="catalog-table-wrap"><table class="simple-table unified-catalog"><thead><tr><th>Código</th><th>Producto</th><th>Precio proveedor</th><th>Precio público</th><th>KG/PZA</th><th>Acciones</th></tr></thead><tbody id="productsBody"></tbody></table></div>
+        <div class="catalog-table-wrap"><table class="simple-table unified-catalog"><thead><tr><th>Código</th><th>Producto</th><th>Proveedor</th><th>Precio proveedor</th><th>Precio público</th><th>KG/PZA</th><th>Acciones</th></tr></thead><tbody id="productsBody"></tbody></table></div>
       </div>
     </section>
 
@@ -2012,12 +2055,17 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
     </div>
     <div class="edit-grid">
       <div><label>Fecha</label><input id="editOrderDate" type="date"></div>
-      <div><label>Proveedor</label><select id="editOrderProvider" onchange="refreshEditOrderSupplierCosts()"></select></div>
+      <div><label>Proveedor</label><select id="editOrderProvider" onchange="changeEditOrderProvider()"></select></div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px">
       <h3 style="margin:0">Productos</h3>
     </div>
-    <div class="products-editor" style="margin-top:10px">
+<div class="order-product-filter">
+          <div><label for="editOrderProductSearch">Buscar producto</label><input id="editOrderProductSearch" placeholder="Nombre o código" oninput="refreshProductSelects()"></div>
+          <label class="order-all-products"><input type="checkbox" id="editOrderShowAllProducts" onchange="refreshProductSelects()"> Mostrar todos los productos</label>
+          <small id="editOrderProductHint" aria-live="polite"></small>
+        </div>
+            <div class="products-editor" style="margin-top:10px">
       <table class="order-edit-table">
         <thead><tr><th>Producto</th><th>Cantidad</th><th>Costo unitario</th><th>Subtotal</th><th></th></tr></thead>
         <tbody id="editOrderRows"></tbody>
@@ -2178,6 +2226,29 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
 <div id="toast" class="toast"></div>
 
 <script>
+/* Compatibilidad con tablets y WebViews: sin depender de sessionStorage,
+   sintaxis ES2020, Array.flatMap ni diálogos nativos para iniciar la app. */
+function memoProp(obj,key){return obj==null?undefined:obj[key];}
+function memoDefault(value,fallback){return value==null?fallback:value;}
+function memoById(id){return document.getElementById(id);}
+if(!Array.prototype.flatMap){
+  Object.defineProperty(Array.prototype,'flatMap',{configurable:true,writable:true,value:function(fn,thisArg){
+    return this.reduce(function(out,x,i,arr){var v=fn.call(thisArg,x,i,arr);return out.concat(v);},[]);
+  }});
+}
+Array.prototype.forEach.call(document.querySelectorAll('[id]'),function(el){
+  if(/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(el.id)&&typeof window[el.id]==='undefined'){window[el.id]=el;}
+});
+Array.prototype.forEach.call(document.querySelectorAll('dialog'),function(el){
+  if(typeof el.showModal!=='function'){
+    el.classList.add('memo-dialog-fallback');
+    Object.defineProperty(el,'open',{configurable:true,get:function(){return el.hasAttribute('open');}});
+    el.showModal=function(){el.setAttribute('open','');};
+    el.close=function(){el.removeAttribute('open');el.dispatchEvent(new Event('close'));};
+  }
+});
+function safeModeRead(){try{return window.sessionStorage.getItem('queseriaViewMode');}catch(e){return null;}}
+function safeModeWrite(mode){try{if(mode)window.sessionStorage.setItem('queseriaViewMode',mode);else window.sessionStorage.removeItem('queseriaViewMode');}catch(e){}}
 
 const THEME_DEFAULT={
   green:'#0F5132',
@@ -2243,14 +2314,14 @@ function previewTheme(){
 
 function saveTheme(){
   const t=readThemeInputs();
-  localStorage.setItem('queseriaTheme',JSON.stringify(t));
+  try{localStorage.setItem('queseriaTheme',JSON.stringify(t));}catch(e){}
   applyTheme(t);
   document.getElementById('themeEditor').classList.remove('show');
   toast('Colores guardados');
 }
 
 function resetTheme(){
-  localStorage.removeItem('queseriaTheme');
+  try{localStorage.removeItem('queseriaTheme');}catch(e){}
   setThemeInputs(THEME_DEFAULT);
   applyTheme(THEME_DEFAULT);
   toast('Colores restablecidos');
@@ -2285,9 +2356,8 @@ async function apiRequest(action,payload={}){
 }
 
 async function loadData(){
-  const res=await fetch('/api/data',{cache:'no-store'});
-  const data=await res.json();
-  if(!res.ok || data.ok===false) throw new Error(data.error||'No se pudo cargar la base de datos.');
+  const data=await fetchMemoData();
+  if(!data||data.ok===false) throw new Error(data&&data.error||'No se pudo cargar la base de datos.');
   db={
     products:data.products||[],
     providers:data.providers||[],
@@ -2298,7 +2368,7 @@ async function loadData(){
     clients:data.clients||[],
     payments:data.payments||[]
   };
-  selectedOrderId=db.orders[0]?.id||null;
+  selectedOrderId=memoProp(db.orders[0],'id')||null;
   renderAll();
 }
 
@@ -2317,7 +2387,7 @@ const quantityText=(n,u)=>Number(n||0).toLocaleString('es-MX',{maximumFractionDi
 const kilos=n=>quantityText(n,'KG');
 function quantitySummary(items){const totals={KG:0,PZA:0};let seen=new Set();(items||[]).forEach(i=>{const u=unitOf(i.unit);seen.add(u);totals[u]+=Number(i.qty||0)});return ['KG','PZA'].filter(u=>seen.has(u)).map(u=>quantityText(totals[u],u)).join(' · ')||'0 kg';}
 function orderProduct(name){return (db.products||[]).find(p=>p.name===name);}
-function setRowUnit(tr,unit,selector){tr.dataset.unit=unitOf(unit);const qty=tr.querySelector(selector);qty.step=tr.dataset.unit==='PZA'?'1':'0.001';let label=qty.parentElement.querySelector('.row-unit-label');if(!label){label=document.createElement('small');label.className='row-unit-label';qty.after(label);}label.textContent=tr.dataset.unit;}
+function setRowUnit(tr,unit,selector){tr.dataset.unit=unitOf(unit);const qty=tr.querySelector(selector);qty.step=tr.dataset.unit==='PZA'?'1':'0.001';let label=qty.parentElement.querySelector('.row-unit-label');if(!label){label=document.createElement('small');label.className='row-unit-label';qty.parentNode.insertBefore(label,qty.nextSibling);}label.textContent=tr.dataset.unit;}
 
 
 function saveDb(){renderAll()}
@@ -2325,26 +2395,95 @@ function toast(msg){
   const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');
   setTimeout(()=>el.classList.remove('show'),2200)
 }
+let startupReady=false,startupPromise=null,pendingAppMode=null;
+function setRoleStatus(message,kind,retry){
+  const status=memoById('roleStatus'),button=memoById('roleRetry');
+  status.textContent=message||'';
+  status.classList.toggle('error',kind==='error');
+  button.hidden=!retry;
+  button.textContent='Reintentar conexión';
+}
+function selectRoleCard(mode){
+  document.querySelectorAll('[data-app-role]').forEach(function(b){
+    b.classList.toggle('role-selected',b.dataset.appRole===mode);
+  });
+}
 function chooseAppMode(mode){
-  if(mode!=='admin' && mode!=='padrino')return;
-  sessionStorage.setItem('queseriaViewMode',mode);
-  document.body.classList.toggle('padrino-mode',mode==='padrino');
-  document.body.classList.toggle('admin-mode',mode==='admin');
-  document.getElementById('roleGate')?.classList.add('hidden');
-
-  if(mode==='padrino'){
-    setPadrinoDefaultRoute();
-    showView('sales');
-    renderPadrinoRoute();
-  }else{
-    showView('ordersHub');
+  if(mode!=='admin'&&mode!=='padrino')return;
+  pendingAppMode=mode;
+  selectRoleCard(mode);
+  if(!startupReady){
+    setRoleStatus('Conectando y cargando tus registros…','',false);
+    retryAppStartup();
+    return;
+  }
+  enterAppMode(mode);
+}
+function enterAppMode(mode){
+  const gate=memoById('roleGate');
+  try{
+    document.body.classList.toggle('padrino-mode',mode==='padrino');
+    document.body.classList.toggle('admin-mode',mode==='admin');
+    if(mode==='padrino'){
+      setPadrinoDefaultRoute();
+      showView('sales');
+      renderPadrinoRoute();
+    }else{showView('ordersHub');}
+    safeModeWrite(mode);
+    gate.classList.add('hidden');
+    gate.setAttribute('aria-hidden','true');
+    pendingAppMode=null;
+    if(typeof window.scrollTo==='function')window.scrollTo(0,0);
+  }catch(e){
+    console.error(e);
+    document.body.classList.remove('padrino-mode','admin-mode');
+    gate.classList.remove('hidden');gate.removeAttribute('aria-hidden');
+    setRoleStatus('No se pudo abrir esta vista. Reintenta o actualiza el navegador de la tablet.','error',true);
   }
 }
 function changeAppMode(){
-  document.getElementById('openingAdminKey').value='';
-  sessionStorage.removeItem('queseriaViewMode');
+  const key=memoById('openingAdminKey');
+  if(key)key.value='';
+  safeModeWrite(null);
+  pendingAppMode=null;
+  selectRoleCard(null);
   document.body.classList.remove('padrino-mode','admin-mode');
-  document.getElementById('roleGate')?.classList.remove('hidden');
+  const gate=memoById('roleGate');
+  gate.classList.remove('hidden');gate.removeAttribute('aria-hidden');
+  setRoleStatus('Selecciona la vista que quieras usar.','',false);
+}
+function fetchMemoData(){
+  let timeoutId;
+  const controller=typeof AbortController==='function'?new AbortController():null;
+  const config={cache:'no-store'};
+  if(controller)config.signal=controller.signal;
+  const timeout=new Promise(function(resolve,reject){
+    timeoutId=setTimeout(function(){if(controller)controller.abort();reject(new Error('La conexión tardó demasiado.'));},18000);
+  });
+  const request=Promise.resolve().then(function(){return fetch('/api/data',config);}).then(function(res){
+    return res.json().then(function(data){if(!res.ok||!data||data.ok===false)throw Error(data&&data.error||'No se pudo cargar la base de datos.');return data;});
+  });
+  return Promise.race([request,timeout]).then(function(data){clearTimeout(timeoutId);return data;},function(error){clearTimeout(timeoutId);throw error;});
+}
+function retryAppStartup(){
+  if(startupPromise)return startupPromise;
+  if(startupReady){
+    if(pendingAppMode)enterAppMode(pendingAppMode);
+    else setRoleStatus('Selecciona la vista que quieras usar.','',false);
+    return Promise.resolve();
+  }
+  setRoleStatus('Conectando y cargando tus registros…','',false);
+  startupPromise=Promise.resolve().then(function(){return loadData();}).then(function(){
+    prepareNewOrder();
+    startupReady=true;
+    if(pendingAppMode)enterAppMode(pendingAppMode);
+    else setRoleStatus('Selecciona la vista que quieras usar.','',false);
+  }).catch(function(e){
+    console.error(e);
+    startupReady=false;
+    setRoleStatus('No se pudieron cargar tus registros. Revisa internet y toca Reintentar. Si continúa, revisa la conexión de Vercel con Neon.','error',true);
+  }).then(function(){startupPromise=null;});
+  return startupPromise;
 }
 function setPadrinoDefaultRoute(){
   const select=document.getElementById('padrinoRouteSelect');
@@ -2399,7 +2538,7 @@ function showView(id){
   const menuView=id==='new'?'ordersHub':reportView?'report':id;
   document.getElementById('reportNav').hidden=!reportView;
   document.querySelectorAll('[data-report]').forEach(b=>{b.classList.toggle('green',b.dataset.report===id);b.classList.toggle('light',b.dataset.report!==id);});
-  document.querySelector(`.menu-btn[data-view="${menuView}"]`)?.classList.add('active');
+  const activeMenu=document.querySelector(`.menu-btn[data-view="${menuView}"]`);if(activeMenu)activeMenu.classList.add('active');
   if(id==='new')prepareNewOrder();
   if(id==='sales'){renderClients();renderSales();toggleSalePaymentFields();}
   if(id==='clients')renderClients();
@@ -2484,27 +2623,27 @@ function renderDetail(){
       </div>
     </div>`;
 }
-function productCode(p){return String(p.code??p.id)}
+function productCode(p){return String(memoDefault(p.code,p.id))}
 function htmlSafe(value){
-  return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  return String(memoDefault(value,'')).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
 function normalizedProductText(value){
-  return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+  return String(memoDefault(value,'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 }
 function sortedProducts(){
   return db.products.slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));
 }
 function productDisplay(p){return productCode(p)+' · '+p.name}
 function currentProductName(item){
-  if(item?.productId!=null){
+  if(memoProp(item,'productId')!=null){
     const product=db.products.find(p=>Number(p.id)===Number(item.productId));
     if(product)return product.name;
   }
-  return item?.catalogName||item?.product||'Producto';
+  return memoProp(item,'catalogName')||memoProp(item,'product')||'Producto';
 }
 
 function findCatalogProduct(value){
-  const raw=String(value??'').trim();
+  const raw=String(memoDefault(value,'')).trim();
   const nameMatch=db.products.find(p=>normalizedProductText(p.name)===normalizedProductText(raw));
   if(nameMatch)return nameMatch;
   if(/^#?\d+$/.test(raw)){
@@ -2513,11 +2652,32 @@ function findCatalogProduct(value){
   }
   return db.products.find(p=>normalizedProductText(productDisplay(p))===normalizedProductText(raw));
 }
-function productSelectOptions(current=''){
-  const list=sortedProducts();
+function supplierLinks(productId){
+  return (db.providerPrices||[]).filter(x=>Number(x.productId)===Number(productId)&&(db.providers||[]).some(p=>Number(p.id)===Number(x.providerId)));
+}
+function linkedToProvider(productId,providerId){return supplierLinks(productId).some(x=>String(x.providerId)===String(providerId));}
+function isSpecificProvider(providerId){return (db.providers||[]).some(p=>String(p.id)===String(providerId)&&normalizedProductText(p.name)!=='sin proveedor');}
+function orderCatalog(providerId,showAll=false,search=''){
+  const q=normalizedProductText(search).replace(/^#/,'');
+  return sortedProducts().filter(p=>(showAll||!isSpecificProvider(providerId)||linkedToProvider(p.id,providerId))&&
+    (!q||(/^\d+$/.test(q)?productCode(p)===q.replace(/^0+(?=\d)/,''):normalizedProductText(productDisplay(p)).includes(q))));
+}
+function orderPickerState(edit=false){
+  const prefix=edit?'editOrder':'order';
+  return {providerId:document.getElementById(prefix+'Provider').value,showAll:document.getElementById(prefix+'ShowAllProducts').checked,search:document.getElementById(prefix+'ProductSearch').value};
+}
+function productSelectOptions(current='',edit=false){
+  const {providerId,showAll,search}=orderPickerState(edit);
+  const list=orderCatalog(providerId,showAll,search);
   const options=list.map(p=>`<option value="${htmlSafe(p.name)}">${htmlSafe(productDisplay(p))}</option>`).join('');
-  // No perder el nombre de una mercancía desactivada al editar un pedido antiguo.
-  return options+(current&&!list.some(p=>p.name===current)?`<option value="${htmlSafe(current)}">${htmlSafe(current)}</option>`:'');
+  // Conservar partidas previas al buscar, cambiar proveedor o editar un pedido histórico.
+  if(current&&!list.some(p=>p.name===current)){
+    const p=orderProduct(current);
+    const label=p?productDisplay(p):current;
+    const outside=isSpecificProvider(providerId)&&(!p||!linkedToProvider(p.id,providerId));
+    return options+`<option value="${htmlSafe(current)}">${htmlSafe(label+(outside?' · Fuera del proveedor':''))}</option>`;
+  }
+  return options;
 }
 function renderSaleProductOptions(){
   if(typeof saleProductsDatalist==='undefined') return;
@@ -2525,17 +2685,38 @@ function renderSaleProductOptions(){
     .map(p=>`<option value="${htmlSafe(productDisplay(p))}">${htmlSafe(money(p.price))}/${unitOf(p.unit).toLowerCase()}</option>`)
     .join('');
 }
+function providerNameById(id){return memoProp((db.providers||[]).find(p=>Number(p.id)===Number(id)),'name')||'';}
+function catalogKey(providerId,productId){return String(providerId)+':'+String(productId);}
+function catalogProviderOptions(productId){
+  return realProviders().filter(p=>!linkedToProvider(productId,p.id)).map(p=>`<option value="${Number(p.id)}">${htmlSafe(p.name)}</option>`).join('');
+}
+function catalogRows(){
+  const filter=memoProp(memoById('purchaseProviderSelect'),'value')||'all';
+  const q=normalizedProductText(memoProp(memoById('productCatalogSearch'),'value')||'').replace(/^#/,'');
+  return sortedProducts().flatMap(p=>{
+    const links=supplierLinks(p.id).sort((a,b)=>providerNameById(a.providerId).localeCompare(providerNameById(b.providerId),'es'));
+    const rows=links.length?links:[null];
+    return rows.filter(link=>{
+      if(filter==='unassigned'&&link)return false;
+      if(!['all','unassigned',''].includes(filter)&&String(memoProp(link,'providerId'))!==filter)return false;
+      return !q||(/^\d+$/.test(q)?productCode(p)===q.replace(/^0+(?=\d)/,''):normalizedProductText(productDisplay(p)+' '+providerNameById(memoProp(link,'providerId'))).includes(q));
+    }).map((link,index)=>({p,link,first:index===0}));
+  });
+}
 function renderProductCatalog(){
-  const q=normalizedProductText(document.getElementById('productCatalogSearch')?.value||'').replace(/^#/,'');
-  const list=sortedProducts().filter(p=>!q||(/^\d+$/.test(q)?productCode(p)===q.replace(/^0+(?=\d)/,''):normalizedProductText(productDisplay(p)).includes(q)));
-  productsBody.innerHTML=list.map(p=>{
-    const id=Number(p.id),cost=purchasePriceDraft.has(id)?purchasePriceDraft.get(id):getPurchaseCost(purchaseProviderId,id);
-    return `<tr><td><span class="product-code">${htmlSafe(productCode(p))}</span></td><td><strong>${htmlSafe(p.name)}</strong></td>
-      <td><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="Sin precio" value="${htmlSafe(cost??'')}" aria-label="Precio proveedor de ${htmlSafe(p.name)}" oninput="changePurchasePrice(${id},this.value)" ${purchasePricesSaving||!purchaseProviderId||!db.providerPricingReady?'disabled':''}></td>
+  const rows=catalogRows();
+  productsBody.innerHTML=rows.map(({p,link,first})=>{
+    const id=Number(p.id),providerId=link?Number(link.providerId):null,key=catalogKey(providerId,id);
+    const cost=purchasePriceDraft.has(key)?purchasePriceDraft.get(key).cost:memoProp(link,'cost');
+    const choices=first?catalogProviderOptions(id):'';
+    const providerBlock=`<div class="provider-cell">${link?`<strong>${htmlSafe(providerNameById(providerId))}</strong>`:'<span style="color:var(--muted)">Sin asignar</span>'}
+      ${choices?`<select aria-label="Vincular proveedor a ${htmlSafe(p.name)}" onchange="linkCatalogProvider(${id},this.value)" ${catalogLinkBusy||purchasePricesSaving||!db.providerPricingReady?'disabled':''}><option value="">${link?'+ Otro proveedor':'Elegir proveedor'}</option>${choices}</select>`:''}</div>`;
+    return `<tr><td><span class="product-code">${htmlSafe(productCode(p))}</span></td><td><strong>${htmlSafe(p.name)}</strong></td><td>${providerBlock}</td>
+      <td><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="${link?'Sin precio':'Asigna proveedor'}" value="${htmlSafe(memoDefault(cost,''))}" aria-label="Precio proveedor de ${htmlSafe(p.name)} - ${htmlSafe(providerNameById(providerId))}" oninput="changePurchasePrice(${memoDefault(providerId,0)},${id},this.value)" ${purchasePricesSaving||catalogLinkBusy||!link||!db.providerPricingReady?'disabled':''}></td>
       <td><input type="number" inputmode="decimal" min="0" step="0.01" value="${Number(p.price||0)}" aria-label="Precio público de ${htmlSafe(p.name)}" onchange="updateProductPrice(${id},this.value)"></td>
       <td><select aria-label="Unidad de ${htmlSafe(p.name)}" onchange="updateProductUnit(${id},this.value)"><option ${unitOf(p.unit)==='KG'?'selected':''}>KG</option><option ${unitOf(p.unit)==='PZA'?'selected':''}>PZA</option></select></td>
-      <td><div class="catalog-actions"><button class="catalog-edit" type="button" onclick="editProductName(${id})">Editar nombre</button><button class="small-delete" type="button" onclick="deleteProduct(${id})">Eliminar</button></div></td></tr>`;
-  }).join('')||'<tr><td colspan="6">No hay productos que coincidan.</td></tr>';
+      <td><div class="catalog-actions"><button class="catalog-edit" type="button" onclick="editProductName(${id})">Editar nombre</button>${link?`<button class="catalog-edit" type="button" onclick="unlinkCatalogProvider(${id},${providerId})" ${catalogLinkBusy||purchasePricesSaving?'disabled':''}>Quitar vínculo</button>`:''}<button class="small-delete" type="button" onclick="deleteProduct(${id})">Eliminar producto</button></div></td></tr>`;
+  }).join('')||'<tr><td colspan="7">No hay productos que coincidan.</td></tr>';
   updatePurchasePriceStatus();
 }
 function renderProducts(){
@@ -2546,84 +2727,94 @@ function renderProducts(){
 function realProviders(){return (db.providers||[]).filter(p=>normalizedProductText(p.name)!=='sin proveedor').sort((a,b)=>a.name.localeCompare(b.name,'es'));}
 function defaultOrderProviderId(){
   const real=realProviders();
-  if(real.some(p=>String(p.id)===purchaseProviderId))return purchaseProviderId;
-  return String(real.find(p=>(db.providerPrices||[]).some(x=>Number(x.providerId)===Number(p.id)))?.id??real[0]?.id??(db.providers||[]).find(p=>normalizedProductText(p.name)==='sin proveedor')?.id??'');
+  const preferred=real.find(p=>(db.providerPrices||[]).some(x=>Number(x.providerId)===Number(p.id)))||real[0]||(db.providers||[]).find(p=>normalizedProductText(p.name)==='sin proveedor');return String(memoDefault(memoProp(preferred,'id'),''));
 }
 function providerOptions(historical=''){
   const list=(db.providers||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));
   return (list.some(p=>normalizedProductText(p.name)==='sin proveedor')?'':'<option value="">Sin proveedor</option>')+list.map(p=>`<option value="${Number(p.id)}">${htmlSafe(p.name)}</option>`).join('')+(historical?`<option value="__legacy__">${htmlSafe(historical)} (histórico)</option>`:'');
 }
-function selectedOrderProvider(select){const p=(db.providers||[]).find(p=>String(p.id)===select.value);return {providerId:p?.id??null,provider:p?.name??(select.value==='__legacy__'?select.dataset.historical:'Sin proveedor')};}
+function selectedOrderProvider(select){const p=(db.providers||[]).find(p=>String(p.id)===select.value);return {providerId:memoDefault(memoProp(p,'id'),null),provider:memoDefault(memoProp(p,'name'),(select.value==='__legacy__'?select.dataset.historical:'Sin proveedor'))};}
 function setHistoricalProvider(select,o){const known=(db.providers||[]).some(p=>Number(p.id)===Number(o.providerId));const historical=!known&&o.provider&&o.provider!=='Sin proveedor'?o.provider:'';select.dataset.historical=historical;select.innerHTML=providerOptions(historical);select.value=known?String(o.providerId):historical?'__legacy__':'';}
 function renderProviders(){
   const list=(db.providers||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));
   providersBody.innerHTML=list.map(p=>`<tr><td><strong>${htmlSafe(p.name)}</strong></td><td>${htmlSafe(p.phone||'—')}</td><td><button class="small-delete" type="button" onclick="deleteProvider(${Number(p.id)})">Eliminar</button></td></tr>`).join('')||'<tr><td colspan="3" style="color:var(--muted)">No hay proveedores registrados.</td></tr>';
   const current=orderProvider.value;
   orderProvider.innerHTML=providerOptions(current==='__legacy__'?orderProvider.dataset.historical:'');
-  orderProvider.value=[...orderRows.querySelectorAll('.row-product')].some(x=>x.value)&&[...orderProvider.options].some(o=>o.value===current)?current:defaultOrderProviderId();
+  orderProvider.value=orderProvider.dataset.ready&&[...orderProvider.options].some(o=>o.value===current)?current:defaultOrderProviderId();
+  orderProvider.dataset.ready='1';orderProvider.dataset.previousProvider=orderProvider.value;
   refreshOrderSupplierCosts();
 }
 
-let purchaseProviderId='';
 let purchasePricesSaving=false;
+let catalogLinkBusy=false;
 let purchasePriceDraft=new Map();
 
 function getPurchaseCost(providerId,productId){
-  return (db.providerPrices||[]).find(p=>Number(p.providerId)===Number(providerId)&&Number(p.productId)===Number(productId))?.cost??null;
+  return memoDefault(memoProp((db.providerPrices||[]).find(p=>Number(p.providerId)===Number(providerId)&&Number(p.productId)===Number(productId)),'cost'),null);
 }
 function orderPurchaseCost(providerId,productName){
   const product=orderProduct(productName);
-  return product&&providerId?getPurchaseCost(providerId,product.id)??'':'';
+  return product&&providerId?memoDefault(getPurchaseCost(providerId,product.id),''):'';
 }
 function renderProviderPricing(){
   const select=document.getElementById('purchaseProviderSelect');
   if(!select)return;
   const list=(db.providers||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'es'));
-  if(!list.some(p=>String(p.id)===purchaseProviderId)){
-    purchaseProviderId=defaultOrderProviderId();
-    purchasePriceDraft.clear();
-  }
-  select.innerHTML=list.map(p=>`<option value="${Number(p.id)}">${htmlSafe(p.name)}</option>`).join('')||'<option value="">Registra un proveedor primero</option>';
-  select.value=purchaseProviderId;
-  select.disabled=purchasePricesSaving||!db.providerPricingReady||!list.length;
+  const previous=select.value||'all',create=document.getElementById('newProductProvider'),createPrev=create.value;
+  const opts=list.map(p=>`<option value="${Number(p.id)}">${htmlSafe(p.name)}</option>`).join('');
+  select.innerHTML='<option value="all">Todos los proveedores</option><option value="unassigned">Sin proveedor asignado</option>'+opts;
+  select.value=[...select.options].some(o=>o.value===previous)?previous:'all';
+  create.innerHTML='<option value="">Sin asignar</option>'+realProviders().map(p=>`<option value="${Number(p.id)}">${htmlSafe(p.name)}</option>`).join('');
+  create.value=[...create.options].some(o=>o.value===createPrev)?createPrev:'';
   document.getElementById('providerPricingUnavailable').hidden=db.providerPricingReady;
-  renderPurchasePriceRows();
+  renderProductCatalog();
 }
-function changePurchaseProvider(value){
-  if(purchasePricesSaving)return;
-  if(purchasePriceDraft.size&&!confirm('Hay precios sin guardar. ¿Descartar los cambios y cambiar de proveedor?')){
-    document.getElementById('purchaseProviderSelect').value=purchaseProviderId;return;
-  }
-  purchaseProviderId=String(value);purchasePriceDraft.clear();
-  renderProviderPricing();
-}
-function renderPurchasePriceRows(){renderProductCatalog();}
-function changePurchasePrice(id,value){
-  if(purchasePricesSaving||!purchaseProviderId)return;
-  const cost=value===''?null:Number(value);
-  const previous=getPurchaseCost(purchaseProviderId,id);
-  if(cost===previous)purchasePriceDraft.delete(id);
-  else purchasePriceDraft.set(id,cost);
+function changePurchaseProvider(value){renderProductCatalog();}
+function changePurchasePrice(providerId,productId,value){
+  if(purchasePricesSaving||catalogLinkBusy||!linkedToProvider(productId,providerId))return;
+  const cost=value===''?null:Number(value),key=catalogKey(providerId,productId);
+  if(cost===getPurchaseCost(providerId,productId))purchasePriceDraft.delete(key);
+  else purchasePriceDraft.set(key,{providerId,productId,cost});
   updatePurchasePriceStatus();
 }
 function updatePurchasePriceStatus(){
-  const count=(db.providerPrices||[]).filter(p=>String(p.providerId)===purchaseProviderId).length;
-  document.getElementById('purchasePriceCount').textContent=count+' productos con precio guardado';
-  document.getElementById('purchasePriceStatus').textContent=purchasePricesSaving?'Guardando…':purchasePriceDraft.size?purchasePriceDraft.size+' cambios sin guardar':'Deja vacío si aún no hay costo.';
-  document.getElementById('savePurchasePricesBtn').disabled=purchasePricesSaving||!db.providerPricingReady||!purchaseProviderId||!purchasePriceDraft.size;
+  const linked=(db.providerPrices||[]),count=linked.filter(p=>p.cost!=null).length;
+  document.getElementById('purchasePriceCount').textContent=linked.length+' vínculos · '+count+' con precio';
+  document.getElementById('purchasePriceStatus').textContent=purchasePricesSaving?'Guardando…':purchasePriceDraft.size?purchasePriceDraft.size+' cambios sin guardar':'';
+  document.getElementById('savePurchasePricesBtn').disabled=purchasePricesSaving||catalogLinkBusy||!db.providerPricingReady||!purchasePriceDraft.size;
+}
+async function linkCatalogProvider(productId,providerId){
+  if(!providerId||catalogLinkBusy||purchasePricesSaving||!document.body.classList.contains('admin-mode'))return;
+  catalogLinkBusy=true;renderProductCatalog();
+  try{
+    await apiRequest('linkProductProvider',{productId,providerId:Number(providerId)});
+    // Mantener el costo si el vínculo ya existía; actualizar desde Neon.
+    await refreshData('Proveedor vinculado');
+    if(document.getElementById('purchaseProviderSelect').value!=='all'){
+      document.getElementById('purchaseProviderSelect').value=String(providerId);renderProductCatalog();
+    }
+  }catch(e){alert(e.message)}
+  finally{catalogLinkBusy=false;renderProviderPricing();}
+}
+async function unlinkCatalogProvider(productId,providerId){
+  if(catalogLinkBusy||purchasePricesSaving||!document.body.classList.contains('admin-mode'))return;
+  if(!confirm('¿Quitar este proveedor del producto? Se elimina únicamente su vínculo y costo actual. Los pedidos anteriores se conservan.'))return;
+  catalogLinkBusy=true;renderProductCatalog();
+  try{
+    await apiRequest('unlinkProductProvider',{productId,providerId});
+    purchasePriceDraft.delete(catalogKey(providerId,productId));
+    await refreshData('Vínculo eliminado');
+  }catch(e){alert(e.message)}
+  finally{catalogLinkBusy=false;renderProviderPricing();}
 }
 async function savePurchasePrices(){
-  if(!document.body.classList.contains('admin-mode')||purchasePricesSaving||!purchaseProviderId||!purchasePriceDraft.size)return;
-  const providerId=Number(purchaseProviderId);
-  const prices=Array.from(purchasePriceDraft,([productId,cost])=>({productId,cost}));
+  if(!document.body.classList.contains('admin-mode')||purchasePricesSaving||catalogLinkBusy||!purchasePriceDraft.size)return;
+  const prices=Array.from(purchasePriceDraft.values());
   if(prices.some(p=>p.cost!==null&&(!Number.isFinite(p.cost)||p.cost<0||p.cost>9999999999.99||Math.abs(p.cost*100-Math.round(p.cost*100))>0.0001)))return alert('Revisa los costos: deben ser no negativos y tener máximo dos decimales.');
   purchasePricesSaving=true;renderProviderPricing();
   try{
-    await apiRequest('saveProviderPrices',{providerId,prices});
-    for(const p of prices){
-      db.providerPrices=db.providerPrices.filter(x=>!(Number(x.providerId)===providerId&&Number(x.productId)===p.productId));
-      if(p.cost!==null)db.providerPrices.push({providerId,productId:p.productId,cost:p.cost});
-    }
+    await apiRequest('saveCatalogCosts',{prices});
+    for(const p of prices){const link=db.providerPrices.find(x=>catalogKey(x.providerId,x.productId)===catalogKey(p.providerId,p.productId));if(link)link.cost=p.cost;}
     purchasePriceDraft.clear();
     refreshOrderSupplierCosts();toast('Precios del proveedor guardados');
   }catch(e){alert(e.message)}
@@ -2669,7 +2860,7 @@ function toggleNewClientInput(){
   saleNewClient.style.display=isNew?'block':'none';
   if(typeof saleNewClientRouteWrap!=='undefined') saleNewClientRouteWrap.classList.toggle('show',isNew);
   if(!isNew && typeof saleNewClientRoute!=='undefined') saleNewClientRoute.value='';
-  if(isNew && document.getElementById('sales')?.classList.contains('active')) saleNewClient.focus();
+  if(isNew && memoById('sales')&&memoById('sales').classList.contains('active')) saleNewClient.focus();
   renderSelectedClientHistory();
   renderAutoTotals();
 }
@@ -2717,19 +2908,17 @@ function renderSummary(){
 function renderAll(){renderOrders();renderDetail();renderProducts();renderProviders();renderProviderPricing();renderClients();renderSummary();renderSales();renderMonthly();renderReceivables();renderInventory();renderCloseDay();renderPadrinoRoute();if(typeof reportYear!=='undefined')renderReport()}
 
 async function addProduct(){
-  const name=productName.value.trim(),price=Number(productPrice.value||0);
+  const name=productName.value.trim(),price=Number(productPrice.value||0),providerId=newProductProvider.value?Number(newProductProvider.value):null;
+  const costRaw=newPurchaseCost.value,cost=costRaw===''?null:Number(costRaw);
   if(!name)return alert('Escribe el nombre del producto.');
-  if(newPurchaseCost.value!==''&&(!purchaseProviderId||!db.providerPricingReady||Number(newPurchaseCost.value)<0||!Number.isFinite(Number(newPurchaseCost.value))||Number(newPurchaseCost.value)>9999999999.99||Math.abs(Number(newPurchaseCost.value)*100-Math.round(Number(newPurchaseCost.value)*100))>0.0001))return alert('Selecciona un proveedor y escribe un costo válido.');
+  if(cost!==null&&(!providerId||!db.providerPricingReady||cost<0||!Number.isFinite(cost)||cost>9999999999.99||Math.abs(cost*100-Math.round(cost*100))>0.0001))return alert('Selecciona un proveedor y escribe un costo válido.');
   if(!Number.isFinite(price)||price<0)return alert('Escribe un precio válido.');
   try{
-    const result=await apiRequest('createProduct',{name,price,unit:productUnit.value});
-    const costRaw=newPurchaseCost.value;
-    if(costRaw!==''&&purchaseProviderId&&db.providerPricingReady){
-      await apiRequest('saveProviderPrices',{providerId:Number(purchaseProviderId),prices:[{productId:Number(result.id),cost:Number(costRaw)}]});
-    }
+    const result=await apiRequest('createProduct',{name,price,unit:productUnit.value,providerId,supplierCost:cost});
     productName.value='';productPrice.value='';newPurchaseCost.value='';productUnit.value='KG';
-    document.getElementById('productCatalogSearch').value='';
-    await refreshData('Producto guardado · Código '+(result.code??result.id));
+    newProductProvider.value='';document.getElementById('productCatalogSearch').value='';
+    document.getElementById('purchaseProviderSelect').value='all';
+    await refreshData('Producto guardado · Código '+(memoDefault(result.code,result.id)));
   }catch(e){alert(e.message)}
 }
 async function updateProductPrice(id,value){
@@ -2766,6 +2955,7 @@ async function deleteProduct(id){
   if(!confirm('¿Eliminar este producto?'))return;
   try{
     await apiRequest('deleteProduct',{id});
+    for(const [key,x] of purchasePriceDraft)if(Number(x.productId)===Number(id))purchasePriceDraft.delete(key);
     await refreshData('Producto eliminado');
   }catch(e){alert(e.message)}
 }
@@ -2786,16 +2976,53 @@ async function deleteProvider(id){
   if(!confirm('¿Eliminar a "'+provider.name+'" de la lista de proveedores? Sus pedidos anteriores se conservarán.'))return;
   try{
     await apiRequest('deleteProvider',{id});
+    for(const [key,x] of purchasePriceDraft)if(Number(x.providerId)===Number(id))purchasePriceDraft.delete(key);
     await refreshData('Proveedor eliminado. Sus pedidos se conservaron.');
   }catch(e){alert(e.message)}
 }
 
 function refreshProductSelects(){
-  document.querySelectorAll('.row-product').forEach(sel=>{
-    const current=sel.value;
-    sel.innerHTML='<option value="">Selecciona producto</option>'+productSelectOptions(current);
-    if(current)sel.value=current;
-  })
+  for(const edit of [false,true]){
+    const prefix=edit?'editOrder':'order',selector=edit?'.edit-order-product':'.row-product';
+    const state=orderPickerState(edit),list=orderCatalog(state.providerId,state.showAll,state.search);
+    document.querySelectorAll(selector).forEach(sel=>{
+      const current=sel.value;
+      sel.innerHTML='<option value="">Selecciona producto</option>'+productSelectOptions(current,edit);
+      sel.value=current;
+    });
+    const real=isSpecificProvider(state.providerId);
+    document.getElementById(prefix+'ProductHint').textContent=(real&&!state.showAll?'Productos del proveedor: ':'Productos disponibles: ')+list.length+(real&&!state.showAll&&!list.length?' · Vincula productos en el catálogo o marca Mostrar todos.':'');
+  }
+}
+function changeOrderProvider(){
+  const previous=memoDefault(orderProvider.dataset.previousProvider,'');
+  if(orderProvider.value===previous)return;
+  const rows=[...orderRows.querySelectorAll('tr')].filter(tr=>tr.querySelector('.row-product').value);
+  if(rows.length&&!confirm('¿Cambiar proveedor? Se actualizarán los costos de las partidas. Si falta un precio, podrás capturarlo manualmente.')){
+    orderProvider.value=previous;return;
+  }
+  orderProvider.dataset.previousProvider=orderProvider.value;
+  orderShowAllProducts.checked=false;orderProductSearch.value='';
+  for(const tr of rows)tr.dataset.costMode='auto';
+  refreshOrderSupplierCosts();
+}
+function changeEditOrderProvider(){
+  const previous=memoDefault(editOrderProvider.dataset.previousProvider,'');
+  if(editOrderProvider.value===previous)return;
+  if(editOrderRows.children.length&&!confirm('¿Cambiar proveedor y actualizar los costos? Los costos sin precio guardado quedarán vacíos para revisión.')){
+    editOrderProvider.value=previous;return;
+  }
+  editOrderProvider.dataset.previousProvider=editOrderProvider.value;
+  editOrderShowAllProducts.checked=false;editOrderProductSearch.value='';
+  for(const tr of editOrderRows.querySelectorAll('tr'))tr.dataset.costMode='auto';
+  refreshEditOrderSupplierCosts();
+}
+function outsideOrderProducts(edit=false){
+  const {providerId,showAll}=orderPickerState(edit);
+  if(showAll||!isSpecificProvider(providerId))return [];
+  if(edit&&editOrderProvider.value===editOrderProvider.dataset.originalProvider)return [];
+  const rows=document.querySelectorAll(edit?'#editOrderRows tr':'#orderRows tr');
+  return [...rows].filter(tr=>Number(tr.querySelector(edit?'.edit-order-qty':'.row-qty').value)>0).map(tr=>tr.querySelector(edit?'.edit-order-product':'.row-product').value).filter(name=>{const p=orderProduct(name);return !p||!linkedToProvider(p.id,providerId);});
 }
 function prepareNewOrder(){
   if(!orderDate.value)orderDate.value=new Date().toISOString().slice(0,10);
@@ -2819,12 +3046,12 @@ function addOrderRow(product='',qty='',cost=''){
   if(product)tr.querySelector('.row-product').value=product;
   const sel=tr.querySelector('.row-product');
   const costInput=tr.querySelector('.row-cost');
-  setRowUnit(tr,orderProduct(sel.value)?.unit,'.row-qty');
+  setRowUnit(tr,memoProp(orderProduct(sel.value),'unit'),'.row-qty');
   tr.dataset.costMode=cost===''?'auto':'manual';
   if(cost==='')costInput.value=orderPurchaseCost(orderProvider.value,sel.value);
   sel.onchange=()=>{
     tr.dataset.costMode='auto';
-    setRowUnit(tr,orderProduct(sel.value)?.unit,'.row-qty');
+    setRowUnit(tr,memoProp(orderProduct(sel.value),'unit'),'.row-qty');
     costInput.value=orderPurchaseCost(orderProvider.value,sel.value);
     calcNewOrder();
   };
@@ -2833,6 +3060,7 @@ function addOrderRow(product='',qty='',cost=''){
   calcNewOrder()
 }
 function refreshOrderSupplierCosts(){
+  refreshProductSelects();
   document.querySelectorAll('#orderRows tr').forEach(tr=>{
     if(tr.dataset.costMode!=='manual'){
       tr.querySelector('.row-cost').value=orderPurchaseCost(orderProvider.value,tr.querySelector('.row-product').value);
@@ -2850,6 +3078,7 @@ function calcNewOrder(){
   orderTotal.textContent=money(total);return total
 }
 function clearNewOrder(){
+  orderShowAllProducts.checked=false;orderProductSearch.value='';orderProvider.dataset.ready='';
   orderRows.innerHTML='';orderNotes.value='';orderDate.value=new Date().toISOString().slice(0,10);
 saleDate.value=new Date().toISOString().slice(0,10);
 monthPicker.value=new Date().toISOString().slice(0,7);prepareNewOrder();calcNewOrder()
@@ -2870,9 +3099,10 @@ function orderCostsValid(rowSelector,productSelector,qtySelector,costSelector){
   return true;
 }
 async function saveNewOrder(){
+  if(outsideOrderProducts().length)return alert('Hay productos fuera del proveedor. Selecciona sus productos o marca Mostrar todos para conservarlos.');
   if(!orderCostsValid('#orderRows tr','.row-product','.row-qty','.row-cost'))return;
   const items=[...document.querySelectorAll('#orderRows tr')].map(tr=>({
-    product:tr.querySelector('.row-product').value,productId:orderProduct(tr.querySelector('.row-product').value)?.id??null,unit:unitOf(tr.dataset.unit),
+    product:tr.querySelector('.row-product').value,productId:memoDefault(memoProp(orderProduct(tr.querySelector('.row-product').value),'id'),null),unit:unitOf(tr.dataset.unit),
     qty:Number(tr.querySelector('.row-qty').value||0),
     cost:Number(tr.querySelector('.row-cost').value||0)
   })).filter(i=>i.qty>0);
@@ -2900,9 +3130,9 @@ function duplicateOrder(){
   orderDate.value=new Date().toISOString().slice(0,10);
 saleDate.value=new Date().toISOString().slice(0,10);
 monthPicker.value=new Date().toISOString().slice(0,7);
-  setHistoricalProvider(orderProvider,o);orderNotes.value=o.notes||'';
+  setHistoricalProvider(orderProvider,o);orderProvider.dataset.previousProvider=orderProvider.value;orderShowAllProducts.checked=(o.items||[]).some(i=>{const p=orderProduct(currentProductName(i));return isSpecificProvider(orderProvider.value)&&(!p||!linkedToProvider(p.id,orderProvider.value));});orderProductSearch.value='';orderNotes.value=o.notes||'';
   o.items.forEach(i=>addOrderRow(currentProductName(i),i.qty,orderPurchaseCost(orderProvider.value,currentProductName(i))));
-  calcNewOrder()
+  refreshProductSelects();calcNewOrder()
 }
 async function deleteOrder(){
   if(!selectedOrderId)return;
@@ -2969,7 +3199,7 @@ async function shareDesignedPDF(){
       alert('Tu navegador no permite compartir archivos directamente. Se descargó el PDF para que lo adjuntes en WhatsApp.')
     }
   }catch(e){
-    if(e?.name!=='AbortError'){console.error(e);alert('No se pudo compartir el PDF.')}
+    if(memoProp(e,'name')!=='AbortError'){console.error(e);alert('No se pudo compartir el PDF.')}
   }
 }
 
@@ -3129,10 +3359,10 @@ function interpretDictation(){
 
   renderClients();
 
-  if(clientInfo?.existing){
+  if(memoProp(clientInfo,'existing')){
     saleClientSelect.value=String(clientInfo.client.id);
     toggleNewClientInput();
-  }else if(clientInfo?.name){
+  }else if(memoProp(clientInfo,'name')){
     saleClientSelect.value='__new__';
     toggleNewClientInput();
     saleNewClient.value=clientInfo.name;
@@ -3173,9 +3403,9 @@ function interpretDictation(){
   }
 
   const summary=[];
-  summary.push(clientInfo?.existing
+  summary.push(memoProp(clientInfo,'existing')
     ? `Cliente existente: ${clientInfo.client.name}`
-    : clientInfo?.name
+    : memoProp(clientInfo,'name')
       ? `Cliente nuevo: ${clientInfo.name}`
       : 'Cliente: no identificado');
 
@@ -3187,7 +3417,7 @@ function interpretDictation(){
     mode==='partial'?'Pago parcial':'Abono'
   }`);
 
-  if(route && !clientInfo?.existing){
+  if(route && !memoProp(clientInfo,'existing')){
     summary.push(`Ruta: ${route==='monday'?'Lunes':'Martes'}`);
   }
 
@@ -3220,19 +3450,19 @@ function addSaleRow(product='',qty=1,price=''){
   const priceInput=tr.querySelector('.sale-row-price');
 
   const initialMatch=findCatalogProduct(product);
-  setRowUnit(tr,initialMatch?.unit,'.sale-row-qty');
-  let selectedProductId=initialMatch?.id??null;
+  setRowUnit(tr,memoProp(initialMatch,'unit'),'.sale-row-qty');
+  let selectedProductId=memoDefault(memoProp(initialMatch,'id'),null);
   if(initialMatch){
     productInput.value=productDisplay(initialMatch);
-    if(price==='')priceInput.value=initialMatch.price??0;
+    if(price==='')priceInput.value=memoDefault(initialMatch.price,0);
   }
 
   function applyBasePrice(){
     const match=findCatalogProduct(productInput.value);
-    setRowUnit(tr,match?.unit,'.sale-row-qty');
+    setRowUnit(tr,memoProp(match,'unit'),'.sale-row-qty');
     if(match){
       // No sobrescribir el precio que se negoció con este cliente al volver al campo.
-      if(match.id!==selectedProductId)priceInput.value=match.price??0;
+      if(match.id!==selectedProductId)priceInput.value=memoDefault(match.price,0);
       selectedProductId=match.id;
       productInput.value=productDisplay(match);
     }else{
@@ -3283,18 +3513,25 @@ function clearSaleForm(){
 
 function isPadrinoMode(){return document.body.classList.contains('padrino-mode');}
 function autoVisitBalance(){
-  const selected=document.getElementById('saleClientSelect')?.value;
-  if(selected&&selected!=='__new__')return getClientHistory(selected)?.balance||0;
-  const name=String(document.getElementById('saleNewClient')?.value||'').trim().toLowerCase();
+  const selected=memoProp(memoById('saleClientSelect'),'value');
+  if(selected&&selected!=='__new__')return memoProp(getClientHistory(selected),'balance')||0;
+  const name=String(memoProp(memoById('saleNewClient'),'value')||'').trim().toLowerCase();
   if(!name)return 0;
   const matches=db.clients.filter(c=>String(c.name||'').trim().toLowerCase()===name);
-  return matches.length===1?(getClientHistory(matches[0].id)?.balance||0):0;
+  return matches.length===1?(memoProp(getClientHistory(matches[0].id),'balance')||0):0;
 }
 function visitLineCents(q,p){
   if(!Number.isFinite(q)||!Number.isFinite(p)||q<=0||p<0)return 0;
   const milli=Math.round(q*1000),cents=Math.round(p*100);
   if(!Number.isSafeInteger(milli)||!Number.isSafeInteger(cents))return Infinity;
-  return Number((BigInt(milli)*BigInt(cents)+500n)/1000n);
+  if(typeof BigInt==='function')return Number((BigInt(milli)*BigInt(cents)+BigInt(500))/BigInt(1000));
+  // q is represented as thousandths and p as cents. Break the multiply into
+  // integer and fractional components; no floating-point rounding of money.
+  const whole=Math.floor(milli/1000),rest=milli-whole*1000;
+  const base=whole*cents,partial=rest*cents;
+  if(!Number.isSafeInteger(base)||!Number.isSafeInteger(partial+500))return Infinity;
+  const total=base+Math.floor((partial+500)/1000);
+  return Number.isSafeInteger(total)?total:Infinity;
 }
 function autoVisitLineTotal(){
   let cents=0;
@@ -3402,7 +3639,7 @@ async function visitTokenFor(payload){
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
   const signature=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
   const previous=readVisitToken();
-  if(previous?.signature===signature&&previous.id)return previous.id;
+  if(memoProp(previous,'signature')===signature&&previous.id)return previous.id;
   if(previous&&!confirm('No se confirmó un movimiento anterior. Antes de cambiarlo, revisa el historial del cliente. ¿Ya lo revisaste y quieres registrar este otro movimiento?'))return null;
   const token={id:uuidForVisit(),signature};
   putVisitToken(token);
@@ -3423,8 +3660,8 @@ function collectAutomaticItems(){
     const qty=Number(qtyRaw),price=Number(priceRaw);
     if(qtyRaw===''||priceRaw===''||!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<0||
       Math.abs(qty*1000-Math.round(qty*1000))>0.0001||Math.abs(price*100-Math.round(price*100))>0.0001)throw Error('Completa la cantidad y el precio de cada producto.');
-    if(unitOf(match?.unit)==='PZA'&&!Number.isInteger(qty))throw Error('Escribe piezas enteras para '+match.name);
-    items.push({product:match?.name||raw,qty,price});
+    if(unitOf(memoProp(match,'unit'))==='PZA'&&!Number.isInteger(qty))throw Error('Escribe piezas enteras para '+match.name);
+    items.push({product:memoProp(match,'name')||raw,qty,price});
   }
   return items;
 }
@@ -3522,7 +3759,7 @@ async function saveSale(){
     const value=tr.querySelector('.sale-row-product').value.trim();
     const match=findCatalogProduct(value);
     return {
-      product:match?.name||value,
+      product:memoProp(match,'name')||value,
       qty:Number(tr.querySelector('.sale-row-qty').value||0),
       price:Number(tr.querySelector('.sale-row-price').value||0)
     };
@@ -3554,7 +3791,7 @@ async function saveSale(){
     await refreshData('Venta guardada');
   }catch(e){alert(e.message)}
 }
-function isOpeningBalance(s){return s?.openingBalance===true;}
+function isOpeningBalance(s){return memoProp(s,'openingBalance')===true;}
 function actualSales(){return (db.sales||[]).filter(s=>!isOpeningBalance(s));}
 function renderSales(){
   renderSaleProductOptions();
@@ -3642,7 +3879,7 @@ function showClientProfile(id){
     products[name]+=Number(i.qty||0);
   }));
   const favorite=Object.entries(products).sort((a,b)=>b[1]-a[1])[0];
-  const last=sales[0]?.date;
+  const last=memoProp(sales[0],'date');
 
   clientProfileContent.innerHTML=`
     <div class="profile-header">
@@ -3736,7 +3973,7 @@ async function saveOpeningBalance(){
     const signature=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
     const old=getOpeningToken();
     if(old&&old.signature!==signature&&!confirm('No se confirmó un saldo anterior. Revisa el historial del cliente antes de registrar otro. ¿Ya lo revisaste y deseas continuar?'))return;
-    const requestId=old?.signature===signature?old.id:uuidForVisit();
+    const requestId=memoProp(old,'signature')===signature?old.id:uuidForVisit();
     putOpeningToken({id:requestId,signature});
     let result;
     try{result=await apiRequest('createOpeningBalance',{...payload,requestId,adminKey:key});}
@@ -3796,7 +4033,7 @@ function renderReceivables(){
   receivableTotal.textContent=money(total);
   receivableClients.textContent=rows.length;
   paymentsToday.textContent=money((db.payments||[]).filter(p=>p.date===new Date().toISOString().slice(0,10)).reduce((s,p)=>s+Number(p.amount||0),0));
-  largestDebt.textContent=rows[0]?.client.name||'—';
+  largestDebt.textContent=memoProp(memoProp(rows[0],'client'),'name')||'—';
   largestDebtAmount.textContent=rows[0]?money(rows[0].balance):'$0.00';
 
   paymentClientSelect.innerHTML=rows.map(x=>{
@@ -3834,16 +4071,18 @@ function openEditOrder(){
   if(!o)return;
   editOrderDate.value=o.date;
   setHistoricalProvider(editOrderProvider,o);
+  editOrderProvider.dataset.previousProvider=editOrderProvider.value;editOrderProvider.dataset.originalProvider=editOrderProvider.value;
+  editOrderShowAllProducts.checked=false;editOrderProductSearch.value='';
   editOrderNotes.value=o.notes||'';
   editOrderRows.innerHTML='';
   (o.items||[]).forEach(i=>addEditOrderRow(currentProductName(i),i.qty,i.cost,i.unit,i.id));
-  calcEditOrderTotal();
+  refreshProductSelects();calcEditOrderTotal();
   editOrderModal.classList.add('show');
 }
 function closeEditOrder(){editOrderModal.classList.remove('show')}
 function addEditOrderRow(product='',qty='',cost='',unit,originalId){
   const tr=document.createElement('tr');
-  tr.innerHTML=`<td><select class="edit-order-product"><option value="">Selecciona producto</option>${productSelectOptions(product)}</select></td>
+  tr.innerHTML=`<td><select class="edit-order-product"><option value="">Selecciona producto</option>${productSelectOptions(product,true)}</select></td>
   <td><input class="edit-order-qty" type="number" min="0" step="0.01" value="${qty}"></td>
   <td><input class="edit-order-cost" type="number" min="0" step="0.01" value="${cost}"></td>
   <td class="edit-order-sub">${money(0)}</td>
@@ -3851,11 +4090,11 @@ function addEditOrderRow(product='',qty='',cost='',unit,originalId){
   editOrderRows.appendChild(tr);
   const sel=tr.querySelector('.edit-order-product');
   if(product) sel.value=product;
-  setRowUnit(tr,unit??orderProduct(sel.value)?.unit,'.edit-order-qty');
-  tr.dataset.originalId=originalId??'';tr.dataset.costMode=cost===''?'auto':'manual';
+  setRowUnit(tr,memoDefault(unit,memoProp(orderProduct(sel.value),'unit')),'.edit-order-qty');
+  tr.dataset.originalId=memoDefault(originalId,'');tr.dataset.costMode=cost===''?'auto':'manual';
   if(cost==='')tr.querySelector('.edit-order-cost').value=orderPurchaseCost(editOrderProvider.value,sel.value);
   sel.addEventListener('change',()=>{
-    tr.dataset.originalId='';tr.dataset.costMode='auto';setRowUnit(tr,orderProduct(sel.value)?.unit,'.edit-order-qty');
+    tr.dataset.originalId='';tr.dataset.costMode='auto';setRowUnit(tr,memoProp(orderProduct(sel.value),'unit'),'.edit-order-qty');
     tr.querySelector('.edit-order-cost').value=orderPurchaseCost(editOrderProvider.value,sel.value);
     calcEditOrderTotal();
   });
@@ -3864,9 +4103,10 @@ function addEditOrderRow(product='',qty='',cost='',unit,originalId){
   calcEditOrderTotal();
 }
 function refreshEditOrderSupplierCosts(){
-  const rows=[...document.querySelectorAll('#editOrderRows tr')];
-  const reprice=rows.some(tr=>tr.dataset.costMode==='manual')&&confirm('¿Actualizar las partidas con los costos del nuevo proveedor? Si falta un costo, podrás escribirlo manualmente.');
-  rows.forEach(tr=>{if(reprice||tr.dataset.costMode==='auto'){tr.dataset.costMode='auto';tr.querySelector('.edit-order-cost').value=orderPurchaseCost(editOrderProvider.value,tr.querySelector('.edit-order-product').value);}});
+  refreshProductSelects();
+  document.querySelectorAll('#editOrderRows tr').forEach(tr=>{
+    if(tr.dataset.costMode==='auto')tr.querySelector('.edit-order-cost').value=orderPurchaseCost(editOrderProvider.value,tr.querySelector('.edit-order-product').value);
+  });
   calcEditOrderTotal();
 }
 function calcEditOrderTotal(){
@@ -3881,9 +4121,10 @@ function calcEditOrderTotal(){
   return total;
 }
 async function saveEditedOrder(){
+  if(outsideOrderProducts(true).length)return alert('Hay productos fuera del proveedor. Selecciona sus productos o marca Mostrar todos.');
   if(!orderCostsValid('#editOrderRows tr','.edit-order-product','.edit-order-qty','.edit-order-cost'))return;
   const items=[...document.querySelectorAll('#editOrderRows tr')].map(tr=>({
-    product:tr.querySelector('.edit-order-product').value,productId:orderProduct(tr.querySelector('.edit-order-product').value)?.id??null,unit:unitOf(tr.dataset.unit),originalItemId:tr.dataset.originalId?Number(tr.dataset.originalId):null,
+    product:tr.querySelector('.edit-order-product').value,productId:memoDefault(memoProp(orderProduct(tr.querySelector('.edit-order-product').value),'id'),null),unit:unitOf(tr.dataset.unit),originalItemId:tr.dataset.originalId?Number(tr.dataset.originalId):null,
     qty:Number(tr.querySelector('.edit-order-qty').value||0),
     cost:Number(tr.querySelector('.edit-order-cost').value||0)
   })).filter(i=>i.product&&i.qty>0);
@@ -4055,7 +4296,7 @@ function openClientHistory(clientId){
 }
 function closeClientHistory(){
   const dialog=document.getElementById('clientHistoryDialog');
-  if(dialog?.open)dialog.close();
+  if(memoProp(dialog,'open'))dialog.close();
 }
 
 function toggleCreditDateEditor(saleId,force){
@@ -4076,7 +4317,7 @@ function toggleCreditAmountEditor(saleId,force){
   const shouldOpen=typeof force==='boolean' ? force : editor.style.display==='none';
   editor.style.display=shouldOpen?'grid':'none';
   if(btn)btn.style.display=shouldOpen?'none':'inline-flex';
-  if(shouldOpen)document.getElementById(`creditAmount_${saleId}`)?.focus();
+  if(shouldOpen){const input=memoById(`creditAmount_${saleId}`);if(input)input.focus();}
 }
 
 function openCreditDetail(clientId){
@@ -4217,7 +4458,7 @@ function toggleSaleBreakdown(saleId){
 function closeCreditDetail(){creditDetailModal.classList.remove('show')}
 async function saveCreditDate(saleId,clientId){
   const input=document.getElementById(`creditDate_${saleId}`);
-  if(!input?.value)return alert('Selecciona una fecha.');
+  if(!memoProp(input,'value'))return alert('Selecciona una fecha.');
   try{
     await apiRequest('updateSaleDate',{id:saleId,date:input.value});
     await loadData();
@@ -4229,7 +4470,7 @@ async function saveCreditDate(saleId,clientId){
 
 async function saveCreditAmount(saleId,clientId){
   const input=document.getElementById(`creditAmount_${saleId}`);
-  const amount=Number(input?.value);
+  const amount=Number(memoProp(input,'value'));
   if(!Number.isFinite(amount) || amount<0)return alert('Escribe un monto válido.');
   try{
     await apiRequest('updateSaleAmount',{id:saleId,amount});
@@ -4266,7 +4507,7 @@ function openCreditCleanup(scope,clientId=null,saleId=null){
   document.getElementById('cleanupWarning').textContent='Se quitarán las ventas indicadas, sus productos vendidos y abonos vinculados de los reportes e inventario. Se conservará un respaldo en Neon. No se borrarán clientes ni ventas liquidadas.';
   cleanupDraft={requestId:uuidForVisit(),scope,clientId,saleId,snapshot:makeCleanupSnapshot(list),
     confirmation:scope==='all'?'REINICIAR COBRANZA':'ELIMINAR'};
-  document.getElementById('cleanupTitle').textContent=scope==='all'?'Reiniciar cobranza de prueba':scope==='client'?'Limpiar cobranza de '+(client?.name||'cliente'):'Eliminar crédito #'+saleId;
+  document.getElementById('cleanupTitle').textContent=scope==='all'?'Reiniciar cobranza de prueba':scope==='client'?'Limpiar cobranza de '+(memoProp(client,'name')||'cliente'):'Eliminar crédito #'+saleId;
   document.getElementById('cleanupIntro').textContent=scope==='all'?'Se eliminarán TODOS los créditos que actualmente tienen saldo pendiente, de todas las rutas.':'Se eliminará '+(scope==='sale'?'este crédito pendiente.':'la cobranza pendiente de este cliente.');
   document.getElementById('cleanupCount').textContent=String(list.length);
   document.getElementById('cleanupSalesTotal').textContent=money(historyMoneySum(list,'amount'));
@@ -4331,7 +4572,7 @@ function renderDayMovements(date,sales){
   const paymentRows=payments.map(p=>{
     const sale=(db.sales||[]).find(s=>String(s.id)===String(p.saleId));
     const client=(db.clients||[]).find(c=>String(c.id)===String(p.clientId));
-    return `<div class="cleanup-card"><div><strong>${htmlSafe(sale?.client||client?.name||'Cliente')} · Abono #${Number(p.id)} · ${money(p.amount)}</strong><small>${sale?'Aplicado a '+(isOpeningBalance(sale)?'saldo inicial #':'venta #')+Number(sale.id)+' del '+shortDate(sale.date):'Abono sin venta vinculada'}</small></div>
+    return `<div class="cleanup-card"><div><strong>${htmlSafe(memoProp(sale,'client')||memoProp(client,'name')||'Cliente')} · Abono #${Number(p.id)} · ${money(p.amount)}</strong><small>${sale?'Aplicado a '+(isOpeningBalance(sale)?'saldo inicial #':'venta #')+Number(sale.id)+' del '+shortDate(sale.date):'Abono sin venta vinculada'}</small></div>
       <button class="cleanup-action" type="button" onclick="openDayCleanup('payment',${Number(p.id)})">Eliminar abono</button></div>`;
   });
   el.innerHTML=[...saleRows,...paymentRows].join('')||'<p style="color:var(--muted)">Sin movimientos en esta fecha.</p>';
@@ -4465,7 +4706,7 @@ function cashCollectedOn(date){
     if(safeDateOnly(p.date)===date)datedPaymentsCents+=cents;
   }
   const initialCents=actualSales().filter(s=>safeDateOnly(s.date)===date).reduce((sum,s)=>{
-    const paid=Math.round(Number(s.paidAmount??s.amount??0)*100);
+    const paid=Math.round(Number(memoDefault(s.paidAmount,memoDefault(s.amount,0)))*100);
     return sum+Math.max(0,paid-(appliedBySale.get(String(s.id))||0));
   },0);
   return (initialCents+datedPaymentsCents)/100;
@@ -4481,7 +4722,7 @@ function renderCloseDay(){
   const clientSet=new Set(sales.map(s=>s.clientId!=null?'id:'+s.clientId:'nombre:'+(s.client||s.concept||'Cliente')));
   (db.payments||[]).filter(p=>safeDateOnly(p.date)===date).forEach(p=>{
     const linked=db.sales.find(s=>String(s.id)===String(p.saleId));
-    const id=p.clientId??linked?.clientId;
+    const id=memoDefault(p.clientId,memoProp(linked,'clientId'));
     if(id!=null)clientSet.add('id:'+id);
     else if(linked)clientSet.add('nombre:'+(linked.client||linked.concept||'Cliente'));
   });
@@ -4495,8 +4736,8 @@ function renderCloseDay(){
   const clients=aggregateClients(sales);
   const products=aggregateProducts(sales).sort((a,b)=>b.revenue-a.revenue);
   closeTop.innerHTML=`
-    <div class="client-mini"><span>Cliente que más compró</span><strong>${clients[0]?.name||'—'}</strong></div>
-    <div class="client-mini" style="margin-top:8px"><span>Producto con mayor venta ($)</span><strong>${products[0]?.name||'—'}</strong></div>`;
+    <div class="client-mini"><span>Cliente que más compró</span><strong>${memoProp(clients[0],'name')||'—'}</strong></div>
+    <div class="client-mini" style="margin-top:8px"><span>Producto con mayor venta ($)</span><strong>${memoProp(products[0],'name')||'—'}</strong></div>`;
   closeProducts.innerHTML=products.slice(0,5).map((x,i)=>`<div class="rank-row"><div class="rank-num">${i+1}</div><div class="rank-main"><strong>${x.name}</strong><small>${quantityText(x.qty,x.unit)} vendidos</small></div><div class="rank-value">${money(x.revenue)}</div></div>`).join('')||'<div style="color:var(--muted)">Sin ventas.</div>';
 }
 
@@ -4571,9 +4812,9 @@ function renderReport(){
   reportSalesTotal.textContent=money(salesTotal);
   reportSalesCount.textContent=`${sales.length} venta${sales.length===1?'':'s'}`;
   reportAvgTicket.textContent=money(sales.length?salesTotal/sales.length:0);
-  reportTopClient.textContent=clients[0]?.name||'—';
+  reportTopClient.textContent=memoProp(clients[0],'name')||'—';
   reportTopClientAmount.textContent=clients[0]?money(clients[0].total):'$0.00';
-  reportTopProduct.textContent=byRevenue[0]?.name||'—';
+  reportTopProduct.textContent=memoProp(byRevenue[0],'name')||'—';
   reportTopProductQty.textContent=byRevenue[0]?`${quantityText(byRevenue[0].qty,byRevenue[0].unit)} vendidos`:'0';
 
   reportFinanceSales.textContent=money(salesTotal);
@@ -4641,28 +4882,24 @@ orderDate.value=new Date().toISOString().slice(0,10);
 saleDate.value=new Date().toISOString().slice(0,10);
 closeDayDate.value=new Date().toISOString().slice(0,10);
 monthPicker.value=new Date().toISOString().slice(0,7);
-
-
 ['themeGreen','themeGreen2','themeCream','themeWhite','themeText','themeMuted'].forEach(id=>{
-  const el=document.getElementById(id);
-  if(el) el.addEventListener('input',previewTheme);
+  const el=memoById(id);
+  if(el)el.addEventListener('input',previewTheme);
 });
-document.getElementById('themeEditor')?.addEventListener('click',e=>{
-  if(e.target.id==='themeEditor') closeThemeEditor();
+if(memoById('themeEditor'))memoById('themeEditor').addEventListener('click',e=>{
+  if(e.target.id==='themeEditor')closeThemeEditor();
 });
 
-(async function boot(){
-  try{
-    await loadData();
-    prepareNewOrder();
-    const savedMode=sessionStorage.getItem('queseriaViewMode');
-    if(savedMode==='admin' || savedMode==='padrino')chooseAppMode(savedMode);
-    else showView('ordersHub');
-  }catch(e){
-    console.error(e);
-    alert('No se pudo conectar con la base de datos. Revisa la conexión de Neon en Vercel.');
-  }
-})();
+window.memoAppStarted=true;
+const savedMode=safeModeRead();
+if(savedMode==='admin'||savedMode==='padrino'){pendingAppMode=savedMode;selectRoleCard(savedMode);}
+retryAppStartup();
+</script>
+<script>
+/* Al fallar el análisis o la ejecución inicial del script principal, no dejar
+   las dos tarjetas sin una respuesta visible. */
+if(!window.memoAppStarted){memoUnsupported();}
+
 </script>
 </body>
 </html>
