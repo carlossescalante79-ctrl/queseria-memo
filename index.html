@@ -1080,6 +1080,26 @@ label,.detail-sub,.order-date,.order-provider,.rank-main small,
   background:linear-gradient(145deg,#083d26 0%,#0f5935 55%,#dba216 140%);
 }
 .role-gate.hidden{display:none!important;pointer-events:none}
+.ticket-whatsapp-btn{background:#188449;color:white;border:0;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:46px;gap:8px;padding:12px 16px;border-radius:10px;font-weight:800;font-size:15px;touch-action:manipulation;cursor:pointer}
+.ticket-whatsapp-btn:hover{background:#116d3a}
+.ticket-whatsapp-btn:disabled,.ticket-whatsapp-btn[aria-disabled="true"]{opacity:.5;pointer-events:none}
+.ticket-panel{margin:14px 0;padding:14px;background:var(--green-3);border:1px solid var(--line);border-radius:12px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ticket-panel[hidden]{display:none!important}
+.ticket-panel strong{display:block;color:var(--green);margin-bottom:5px}
+.ticket-panel small{font-size:13px;color:var(--muted)}
+.ticket-dialog{box-sizing:border-box;width:min(520px,calc(100% - 20px));max-height:calc(100vh - 24px);overflow:auto;margin:auto;border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--white);color:var(--text)}
+.ticket-dialog::backdrop{background:rgba(16,28,21,.65)}
+.ticket-dialog h2{font-size:21px;margin:0;color:var(--green)}
+.ticket-dialog .ticket-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.ticket-dialog .ticket-preview{font:inherit;font-size:15px;line-height:1.45;resize:vertical;width:100%;min-height:180px;border-radius:10px;margin-top:10px;background:var(--cream)}
+.ticket-dialog .ticket-phone-actions{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.ticket-dialog .ticket-phone-actions input{flex:1;min-width:130px}
+.ticket-dialog .ticket-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ticket-dialog .ticket-actions>*{flex:1;white-space:normal;text-align:center}
+.ticket-dialog .ticket-phone-note{font-size:13px;color:var(--muted);margin:6px 0}
+.ticket-dialog .ticket-phone-note.error{color:var(--red)}
+.sale-ticket-actions{margin:10px 0 0;display:flex;justify-content:flex-end}
+@media(max-width:650px){.ticket-panel .ticket-whatsapp-btn,.sale-ticket-actions .ticket-whatsapp-btn{width:100%}.ticket-dialog{padding:14px}.ticket-dialog .ticket-actions{flex-direction:column}.ticket-dialog .ticket-phone-actions .btn{min-height:44px}}
 .role-gate{top:0;right:0;bottom:0;left:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .role-gate-card{max-width:760px}
 .role-option{touch-action:manipulation;pointer-events:auto;-webkit-tap-highlight-color:rgba(15,81,50,.15);min-width:0}
@@ -1634,9 +1654,14 @@ function memoRetryRole(){
           </section>
 
           <div class="form-actions">
-            <button id="saveSaleButton" class="btn green" onclick="saveSale()">Guardar venta del cliente</button>
-            <button class="btn light" onclick="clearSaleForm()">Nuevo cliente</button>
+            <button id="saveSaleButton" class="btn green" type="button" onclick="saveSale()">Guardar movimiento</button>
+            <button id="saveAndTicketButton" class="ticket-whatsapp-btn padrino-only" type="button" onclick="saveSale(true)">Guardar y enviar WhatsApp</button>
+            <button class="btn light" type="button" onclick="clearSaleForm()">Nuevo cliente</button>
           </div>
+          <section id="lastTicketPanel" class="ticket-panel" hidden aria-live="polite">
+            <div><strong id="lastTicketClient"></strong><small id="lastTicketBalance"></small></div>
+            <button class="ticket-whatsapp-btn" type="button" onclick="openLastVisitTicket()">Enviar comprobante por WhatsApp</button>
+          </section>
 
           <div class="generic-card" style="margin:26px 0 0;max-width:none;padding:0;border:0">
             <h3>Ventas del día</h3>
@@ -2108,6 +2133,23 @@ function memoRetryRole(){
   </div>
 </div>
 
+<dialog id="saleTicketDialog" class="ticket-dialog" aria-labelledby="saleTicketTitle">
+  <div class="ticket-head"><h2 id="saleTicketTitle">Comprobante por WhatsApp</h2><button class="close-btn" type="button" aria-label="Cerrar comprobante" onclick="closeSaleTicket()">×</button></div>
+  <label for="ticketPhone">Teléfono del cliente</label>
+  <div class="ticket-phone-actions">
+    <input type="tel" id="ticketPhone" autocomplete="tel" inputmode="tel" placeholder="10 dígitos o +código de país" oninput="updateTicketDestination()">
+    <button id="saveTicketPhoneBtn" type="button" class="btn light" onclick="saveTicketPhone()">Guardar teléfono</button>
+  </div>
+  <p id="ticketPhoneNote" class="ticket-phone-note" aria-live="polite"></p>
+  <label for="ticketPreview">Mensaje que recibirá el cliente</label>
+  <textarea id="ticketPreview" class="ticket-preview" rows="10" readonly></textarea>
+  <p id="ticketHistoricalNotice" class="ticket-phone-note" hidden></p>
+  <div class="ticket-actions">
+    <a id="ticketWhatsAppLink" class="ticket-whatsapp-btn" target="_blank" rel="noopener noreferrer" aria-disabled="true" onclick="return allowTicketSend()">Abrir WhatsApp</a>
+    <button type="button" class="btn light" onclick="copyTicketMessage()">Copiar mensaje</button>
+  </div>
+</dialog>
+
 <dialog id="clientHistoryDialog" class="client-history-dialog" aria-labelledby="clientHistoryDialogTitle">
   <div class="history-dialog-head">
     <div><h2 id="clientHistoryDialogTitle">Historial del cliente</h2><p id="clientHistoryDialogSubtitle"></p></div>
@@ -2369,6 +2411,7 @@ async function loadData(){
     payments:data.payments||[]
   };
   selectedOrderId=memoProp(db.orders[0],'id')||null;
+  if(lastVisitTicket&&lastVisitTicket.saleId!=null&&!db.sales.some(s=>String(s.id)===String(lastVisitTicket.saleId))){lastVisitTicket=null;renderLastTicket();}
   renderAll();
 }
 
@@ -3665,7 +3708,154 @@ function collectAutomaticItems(){
   }
   return items;
 }
-async function saveAutomaticVisit(clientData){
+let lastVisitTicket=null,activeSaleTicket=null,ticketPhoneSaving=false;
+function ticketCents(v){
+  if(v==null||String(v).trim()==='')throw Error('Falta un importe confirmado.');
+  const n=Number(v),c=Math.round(n*100);
+  if(!Number.isFinite(n)||n<0||!Number.isSafeInteger(c)||Math.abs(n*100-c)>0.001)throw Error('Importe de comprobante inválido.');
+  return c;
+}
+function ticketLine(i){
+  const qty=Number(i.qty),price=Number(i.price),subtotal=i.subtotal!=null?Number(i.subtotal):visitLineCents(qty,price)/100;
+  return {product:String(i.product||''),qty,price,unit:unitOf(i.unit),subtotal};
+}
+function confirmedVisitTicket(result,details){
+  const old=ticketCents(result.oldBalance),total=ticketCents(result.saleTotal),paid=ticketCents(result.received),balance=ticketCents(result.balance);
+  if(!Number.isSafeInteger(old+total)||old+total-paid!==balance)throw Error('La cuenta confirmada no coincide.');
+  return {
+    type:'visit',clientId:Number(result.clientId)||null,saleId:result.saleId==null?null:Number(result.saleId),
+    clientName:String(details.clientName||'Cliente'),date:String(details.date||''),phone:String(details.phone||''),
+    items:(details.items||[]).map(ticketLine),oldBalance:old/100,saleTotal:total/100,received:paid/100,balance:balance/100
+  };
+}
+function receiptMessage(t){
+  const lines=['*QUESERÍA MEMO*',t.type==='legacy'?'*Comprobante de venta*':t.items.length?'*Comprobante de venta*':'*Comprobante de abono*',
+    'Cliente: '+t.clientName,'Fecha: '+safeLongDate(t.date)];
+  if(t.saleId)lines.push('Venta #'+t.saleId);
+  if(t.items.length){
+    lines.push('','*Mercancía entregada*');
+    t.items.forEach(i=>lines.push('• '+i.product+' — '+quantityText(i.qty,i.unit)+' × '+money(i.price)+' = '+money(i.subtotal)));
+  }
+  lines.push('','*Resumen de cuenta*');
+  if(t.type==='legacy'){
+    // Los registros antiguos sin confirmación de visita no permiten saber
+    // exactamente el saldo justo antes de la venta. No inventarlo.
+    lines.push('Total de la venta: '+money(t.saleTotal),'Pago registrado en esta venta: '+money(t.received),
+      'Saldo actual de esta venta: '+money(t.salePending));
+    if(t.currentBalance!=null)lines.push('*Saldo actual de la cuenta: '+money(t.currentBalance)+'*');
+    lines.push('Saldo anterior al momento de la venta: no disponible.');
+  }else{
+    if(t.oldBalance>0)lines.push('Saldo anterior: '+money(t.oldBalance));
+    lines.push('Nuevo pedido: '+money(t.saleTotal));
+    lines.push((t.items.length?'Pago recibido':'Abono recibido')+': − '+money(t.received));
+    if(t.balance>0)lines.push('*Saldo pendiente: '+money(t.balance)+'*');
+    else if(t.oldBalance>0)lines.push('*Cuenta liquidada: '+money(0)+'*');
+    else lines.push('*Pagado en su totalidad*');
+  }
+  lines.push('','¡Gracias por tu preferencia!');
+  return lines.join('\n');
+}
+function normalizeTicketPhone(value){
+  const raw=String(value||'').trim();
+  if(!raw||!/^[+\d\s().-]+$/.test(raw)||(/\+/.test(raw)&&raw.charAt(0)!=='+'))return '';
+  let d=raw.replace(/\D/g,'');
+  if(d.length===10&&raw.charAt(0)!=='+')return '52'+d;
+  if(d.length===13&&d.slice(0,3)==='521')d='52'+d.slice(3);
+  if(d.length===12&&d.slice(0,2)==='52')return d;
+  if(raw.charAt(0)==='+'&&/^[1-9]\d{7,14}$/.test(d))return d;
+  return '';
+}
+function renderLastTicket(){
+  const panel=memoById('lastTicketPanel');
+  panel.hidden=!lastVisitTicket;
+  if(!lastVisitTicket)return;
+  memoById('lastTicketClient').textContent='Último movimiento guardado · '+lastVisitTicket.clientName;
+  memoById('lastTicketBalance').textContent='Saldo después del movimiento: '+money(lastVisitTicket.balance);
+}
+function openLastVisitTicket(){if(lastVisitTicket)openSaleTicket(lastVisitTicket);}
+function openSaleTicket(ticket){
+  activeSaleTicket=ticket;
+  const client=(db.clients||[]).find(c=>String(c.id)===String(ticket.clientId));
+  memoById('ticketPhone').value=client&&client.phone?client.phone:ticket.phone||'';
+  memoById('ticketPreview').value=receiptMessage(ticket);
+  const notice=memoById('ticketHistoricalNotice');
+  notice.hidden=false;
+  notice.textContent=ticket.type==='legacy'?'Venta anterior sin saldo de visita guardado: se muestran los importes disponibles, sin estimar el saldo anterior.':'Los importes corresponden a la cuenta al registrar este movimiento.';
+  updateTicketDestination();
+  const dialog=memoById('saleTicketDialog');if(!dialog.open)dialog.showModal();
+  dialog.scrollTop=0;
+}
+function closeSaleTicket(){
+  const dialog=memoById('saleTicketDialog');if(dialog.open)dialog.close();
+}
+function updateTicketDestination(){
+  const phone=normalizeTicketPhone(memoById('ticketPhone').value);
+  const a=memoById('ticketWhatsAppLink'),note=memoById('ticketPhoneNote'),save=memoById('saveTicketPhoneBtn');
+  const raw=memoById('ticketPhone').value.trim();
+  const valid=!!(phone&&activeSaleTicket);
+  if(valid){
+    a.href='https://wa.me/'+phone+'?text='+encodeURIComponent(memoById('ticketPreview').value);
+    a.setAttribute('aria-disabled','false');a.classList.remove('disabled');
+    note.textContent='Destino: +'+phone+' · Revisa el número antes de enviar.';
+  }else{
+    a.removeAttribute('href');a.setAttribute('aria-disabled','true');
+    note.textContent=raw?'Escribe 10 dígitos de México o un número internacional con +.':'Agrega el número de WhatsApp del cliente.';
+  }
+  note.classList.toggle('error',!!raw&&!valid);
+  save.disabled=!valid||!memoProp(activeSaleTicket,'clientId')||ticketPhoneSaving;
+}
+function allowTicketSend(){return !!(activeSaleTicket&&normalizeTicketPhone(memoById('ticketPhone').value));}
+async function saveTicketPhone(){
+  if(ticketPhoneSaving||!activeSaleTicket||!activeSaleTicket.clientId)return;
+  const phone=normalizeTicketPhone(memoById('ticketPhone').value);
+  if(!phone)return alert('Revisa el teléfono.');
+  const target=activeSaleTicket,clientId=target.clientId,formatted='+'+phone;
+  ticketPhoneSaving=true;updateTicketDestination();
+  try{
+    await apiRequest('updateClient',{id:clientId,phone:formatted});
+    const client=(db.clients||[]).find(c=>String(c.id)===String(clientId));if(client)client.phone=formatted;
+    target.phone=formatted;
+    if(lastVisitTicket&&String(lastVisitTicket.clientId)===String(clientId))lastVisitTicket.phone=formatted;
+    if(activeSaleTicket===target){memoById('ticketPhone').value=formatted;memoById('ticketPhoneNote').textContent='Teléfono guardado para próximas ventas.';}
+    toast('Teléfono guardado');
+  }catch(e){alert(e.message)}
+  finally{ticketPhoneSaving=false;updateTicketDestination();}
+}
+async function copyTicketMessage(){
+  const el=memoById('ticketPreview');
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(el.value);toast('Comprobante copiado');return;}
+  }catch(e){}
+  el.focus();el.select();el.setSelectionRange(0,el.value.length);
+  try{if(document.execCommand('copy')){toast('Comprobante copiado');return;}}catch(e){}
+  alert('Mantén pulsado el texto y selecciona Copiar.');
+}
+function legacySaleTicket(s,client){
+  const history=client?getClientHistory(client.id):null;
+  const applied=(db.payments||[]).filter(p=>p.saleId!=null&&String(p.saleId)===String(s.id)).reduce((sum,p)=>sum+Math.round(Number(p.amount||0)*100),0);
+  const initiallyPaid=Math.max(0,Math.round(Number(s.paidAmount||0)*100)-applied)/100;
+  return {type:'legacy',clientId:client?client.id:s.clientId,clientName:client?client.name:s.client||'Cliente',saleId:s.id,
+    date:s.date,phone:client?client.phone||'':'',items:(s.items||[]).map(ticketLine),
+    saleTotal:Number(s.amount||0),received:initiallyPaid,salePending:Number(s.pendingAmount||0),currentBalance:history?history.balance:null};
+}
+async function openRecordedSaleTicket(id,button){
+  const s=actualSales().find(v=>String(v.id)===String(id));
+  if(!s)return alert('La venta ya no está disponible. Actualiza la lista.');
+  if(lastVisitTicket&&String(lastVisitTicket.saleId)===String(id)){openSaleTicket(lastVisitTicket);return;}
+  if(button){button.disabled=true;button.textContent='Cargando comprobante…';}
+  try{
+    const reply=await apiRequest('getSaleReceipt',{saleId:id});
+    const name=String(s.client||'').trim().toLowerCase();
+    const matches=(db.clients||[]).filter(c=>s.clientId!=null?String(c.id)===String(s.clientId):!!name&&String(c.name||'').trim().toLowerCase()===name);
+    const client=matches.length===1?matches[0]:null;
+    const receipt=reply.receipt;
+    const ticket=receipt?confirmedVisitTicket(receipt,{clientName:client?client.name:s.client,date:receipt.date||s.date,phone:client?client.phone||'':'',items:s.items||[]}):legacySaleTicket(s,client);
+    openSaleTicket(ticket);
+  }catch(e){alert('No se pudo recuperar el comprobante. '+e.message);}
+  finally{if(button){button.disabled=false;button.textContent='Enviar comprobante por WhatsApp';}}
+}
+
+async function saveAutomaticVisit(clientData,openWhatsAppAfterSave){
   if(automaticVisitSaving)return;
   const raw=salePaidAmount.value;
   const received=Number(raw);
@@ -3675,9 +3865,12 @@ async function saveAutomaticVisit(clientData){
   if(!items.length&&received===0)return alert('Agrega mercancía o escribe el monto recibido.');
   // El servidor confirma el saldo y la idempotencia incluso si el saldo mostrado cambió.
   const payload={...clientData,items,received,note:saleNote.value.trim()};
-  const btn=document.getElementById('saveSaleButton');
+  const capturedItems=items.map(i=>({product:i.product,qty:i.qty,price:i.price,unit:unitOf(memoProp(orderProduct(i.product),'unit'))}));
+  const selectedClient=db.clients.find(c=>String(c.id)===String(clientData.clientId));
+  const btn=document.getElementById('saveSaleButton'),sendBtn=memoById('saveAndTicketButton');
   automaticVisitSaving=true;
   if(btn){btn.disabled=true;btn.textContent='Guardando…';}
+  if(sendBtn){sendBtn.disabled=true;sendBtn.textContent='Guardando…';}
   try{
     const requestId=await visitTokenFor(payload);
     if(!requestId)return;
@@ -3691,13 +3884,27 @@ async function saveAutomaticVisit(clientData){
       return;
     }
     putVisitToken(null);
-    clearSaleForm();
-    try{await refreshData('Movimiento guardado · Saldo: '+money(result.balance));}
-    catch(e){alert('El movimiento sí se guardó. No se pudo actualizar la lista; recarga la página.');}
+    // El registro fue confirmado. Un problema de ticket o de recarga nunca
+    // debe motivar una segunda venta ni confundir al usuario sobre el guardado.
+    let ticket=null;
+    try{ticket=confirmedVisitTicket(result,{date:clientData.date,clientName:clientData.client,phone:memoProp(selectedClient,'phone')||'',items:capturedItems});}
+    catch(e){console.error(e);alert('El movimiento sí se guardó, pero no se pudo preparar el comprobante. Revisa la venta del día.');}
+    try{clearSaleForm();await refreshData('Movimiento guardado · Saldo: '+money(result.balance));}
+    catch(e){alert('El movimiento sí se guardó. No se pudo actualizar la lista; puedes enviar el comprobante y recargar después.');}
+    if(ticket){
+      try{
+        const savedSale=ticket.saleId?actualSales().find(s=>String(s.id)===String(ticket.saleId)):null;
+        const savedClient=db.clients.find(c=>String(c.id)===String(ticket.clientId));
+        if(savedSale&&savedSale.items&&savedSale.items.length)ticket.items=savedSale.items.map(ticketLine);
+        if(savedClient){ticket.clientName=savedClient.name;ticket.phone=savedClient.phone||'';}
+        lastVisitTicket=ticket;renderLastTicket();
+        if(openWhatsAppAfterSave)openSaleTicket(ticket);
+      }catch(e){console.error(e);alert('El movimiento sí se guardó. Puedes consultar su comprobante en Ventas del día.');}
+    }
   }catch(e){alert('No se pudo preparar el movimiento: '+e.message);}
-  finally{automaticVisitSaving=false;if(btn){btn.disabled=false;btn.textContent='Guardar movimiento';}}
+  finally{automaticVisitSaving=false;if(btn){btn.disabled=false;btn.textContent='Guardar movimiento';}if(sendBtn){sendBtn.disabled=false;sendBtn.textContent='Guardar y enviar WhatsApp';}}
 }
-async function saveSale(){
+async function saveSale(openWhatsAppAfterSave){
   const date=saleDate.value||new Date().toISOString().slice(0,10);
 
   let clientId=null;
@@ -3719,7 +3926,7 @@ async function saveSale(){
   }
 
   if(isPadrinoMode()){
-    return saveAutomaticVisit({date,clientId,client,newClientName,newClientRoute});
+    return saveAutomaticVisit({date,clientId,client,newClientName,newClientRoute},openWhatsAppAfterSave===true);
   }
 
   const mode=salePaymentStatus.value||'paid';
@@ -3802,7 +4009,7 @@ function renderSales(){
   salesCards.innerHTML=list.map(s=>{
     const items=Array.isArray(s.items)&&s.items.length
       ? s.items.map(i=>`<div class="sale-item-row">
-          <strong>${i.product}</strong>
+          <strong>${htmlSafe(i.product)}</strong>
           <span>${quantityText(i.qty,i.unit)}</span>
           <span>${money(i.price)}</span>
           <strong>${money(i.qty*i.price)}</strong>
@@ -3811,7 +4018,7 @@ function renderSales(){
 
     return `<div class="sale-client-card">
       <div class="sale-client-head">
-        <div><strong>${s.client||s.concept||'Cliente'}</strong><br><small>${longDate(s.date)} · ${s.paymentStatus==='paid'?'Pagado':(s.paymentStatus==='partial'?'Pago parcial':'Crédito')}</small></div>
+        <div><strong>${htmlSafe(s.client||s.concept||'Cliente')}</strong><br><small>${longDate(s.date)} · ${s.paymentStatus==='paid'?'Pagado':(s.paymentStatus==='partial'?'Pago parcial':'Crédito')}</small></div>
         <span>${money(s.amount)}</span>
       </div>
       <div class="sale-items">
@@ -3820,7 +4027,8 @@ function renderSales(){
         </div>
         ${items}
       </div>
-      ${s.note?`<div class="sale-note">Nota: ${s.note}</div>`:''}
+      ${s.note?`<div class="sale-note">Nota: ${htmlSafe(s.note)}</div>`:''}
+      <div class="sale-ticket-actions"><button class="ticket-whatsapp-btn" type="button" onclick="openRecordedSaleTicket(${Number(s.id)},this)">Enviar comprobante por WhatsApp</button></div>
     </div>`;
   }).join('')||'<div style="color:var(--muted);padding:12px 0">No hay ventas registradas para esta fecha.</div>';
 
