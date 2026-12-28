@@ -5,6 +5,7 @@ const connectionString=process.env.STORAGE_URL||process.env.DATABASE_URL||proces
 if(!connectionString) throw new Error('No se encontró la conexión de Neon.');
 const sql=neon(connectionString);
 const num=v=>Number(v??0);
+const validSupplierCost=v=>v===null||(Number.isFinite(v)&&v>=0&&v<=9999999999.99&&Math.abs(v*100-Math.round(v*100))<0.0001);
 
 function dateOnly(value){
   if(!value) return '';
@@ -35,7 +36,7 @@ async function getProviderPricing(){
     const prices=await sql`SELECT pp.provider_id,pp.product_id,pp.unit_cost
       FROM memo_provider_prices pp JOIN products p ON p.id=pp.product_id WHERE p.active=TRUE`;
     return {providerPricingReady:true,providerPrices:prices.map(p=>({
-      providerId:Number(p.provider_id),productId:Number(p.product_id),cost:num(p.unit_cost)
+      providerId:Number(p.provider_id),productId:Number(p.product_id),cost:p.unit_cost===null?null:num(p.unit_cost)
     }))};
   }catch(e){
     // La migración pendiente no debe impedir cargar clientes, productos o ventas.
@@ -168,6 +169,41 @@ export default async function handler(req,res){
     const b=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     const a=b.action;
 
+    if(a==='getSaleReceipt'){
+      res.setHeader('Cache-Control','no-store');
+      const saleId=Number(b.saleId);
+      if(!Number.isSafeInteger(saleId)||saleId<1)return res.status(400).json({ok:false,error:'Venta inválida.'});
+      const sale=await sql`SELECT s.id,s.client_id,s.client_name,s.sale_date,s.total,
+        COALESCE((to_jsonb(s)->>'is_opening_balance')::boolean,FALSE) AS opening_balance
+        FROM sales s WHERE s.id=${saleId}`;
+      if(!sale.length||sale[0].opening_balance)return res.status(404).json({ok:false,error:'Esta venta ya no existe.'});
+      // El comprobante original es la confirmación atómica de Neon, no un cálculo
+      // retroactivo con saldos que pudieron cambiar por otras visitas.
+      try{
+        const rows=await sql`SELECT r.payload,r.result FROM memo_visit_receipts r
+          WHERE r.result->>'saleId'=${String(saleId)}
+          ORDER BY r.created_at DESC LIMIT 1`;
+        if(!rows.length)return res.status(200).json({ok:true,receipt:null});
+        const result=typeof rows[0].result==='string'?JSON.parse(rows[0].result):rows[0].result;
+        const payload=typeof rows[0].payload==='string'?JSON.parse(rows[0].payload):rows[0].payload;
+        const amounts=['oldBalance','saleTotal','received','balance'];
+        if(!result||result.ok!==true||amounts.some(k=>result[k]==null||String(result[k]).trim()===''||!Number.isFinite(Number(result[k]))||Number(result[k])<0)||
+          Math.round(Number(result.oldBalance)*100)+Math.round(Number(result.saleTotal)*100)-Math.round(Number(result.received)*100)!==Math.round(Number(result.balance)*100)||
+          Number(result.saleTotal)!==Number(sale[0].total)||Number(result.clientId)!==Number(sale[0].client_id))
+          return res.status(200).json({ok:true,receipt:null});
+        // Solo devolver los campos usados en el ticket, sin notas internas.
+        return res.status(200).json({ok:true,receipt:{
+          clientId:Number(result.clientId),saleId,date:String(payload?.date||dateOnly(sale[0].sale_date)),
+          oldBalance:Number(result.oldBalance),saleTotal:Number(result.saleTotal),
+          received:Number(result.received),balance:Number(result.balance),
+          appliedToOld:Number(result.appliedToOld),paidOnSale:Number(result.paidOnSale)
+        }});
+      }catch(e){
+        if(e.code==='42P01')return res.status(200).json({ok:true,receipt:null});
+        throw e;
+      }
+    }
+
     if(a==='cleanupDay'){
       res.setHeader('Cache-Control','no-store');
       const authorized=cleanupKeyMatches(b.adminKey);
@@ -229,10 +265,73 @@ export default async function handler(req,res){
 
     if(a==='createProduct'){
       const name=String(b.name||'').trim(),price=num(b.price);
-      if(!name || !Number.isFinite(price) || price<0) throw new Error('Escribe un nombre y un precio válido.');
+      if(!name || !Number.isFinite(price) || price<0 || price>9999999999.99) throw new Error('Escribe un nombre y un precio válido.');
       const unit=b.unit==='PZA'?'PZA':'KG';
-      const r=await sql`INSERT INTO products(name,sale_price,active,unit) VALUES(${name},${price},TRUE,${unit}) ON CONFLICT(name) DO UPDATE SET sale_price=EXCLUDED.sale_price,active=TRUE,updated_at=NOW(),unit=EXCLUDED.unit RETURNING id,code`;
+      const providerId=b.providerId==null||b.providerId===''?null:Number(b.providerId);
+      const cost=b.supplierCost==null?null:Number(b.supplierCost);
+      if(providerId!==null&&(!Number.isSafeInteger(providerId)||providerId<1))throw Error('Selecciona un proveedor válido.');
+      if(!validSupplierCost(cost)||(!providerId&&cost!==null))throw Error('Revisa el costo y el proveedor.');
+      let r;
+      if(providerId!==null){
+        r=await sql`WITH supplier AS (
+          SELECT id FROM providers WHERE id=${providerId}
+        ), saved AS (
+          INSERT INTO products(name,sale_price,active,unit)
+          SELECT ${name},${price},TRUE,${unit} FROM supplier WHERE TRUE
+          ON CONFLICT(name) DO UPDATE SET sale_price=EXCLUDED.sale_price,active=TRUE,updated_at=NOW(),unit=EXCLUDED.unit RETURNING id,code
+        ), linked AS (
+          INSERT INTO memo_provider_prices(provider_id,product_id,unit_cost)
+          SELECT supplier.id,saved.id,${cost}::numeric FROM supplier CROSS JOIN saved WHERE TRUE
+          ON CONFLICT(provider_id,product_id) DO UPDATE SET unit_cost=COALESCE(EXCLUDED.unit_cost,memo_provider_prices.unit_cost),updated_at=NOW()
+          RETURNING product_id
+        ) SELECT saved.id,saved.code FROM saved JOIN linked ON linked.product_id=saved.id`;
+        if(!r.length)return res.status(409).json({ok:false,error:'El proveedor ya no existe.'});
+      }else{
+        r=await sql`INSERT INTO products(name,sale_price,active,unit) VALUES(${name},${price},TRUE,${unit}) ON CONFLICT(name) DO UPDATE SET sale_price=EXCLUDED.sale_price,active=TRUE,updated_at=NOW(),unit=EXCLUDED.unit RETURNING id,code`;
+      }
       return res.status(200).json({ok:true,id:Number(r[0].id),code:Number(r[0].code)});
+    }
+    if(a==='linkProductProvider'||a==='unlinkProductProvider'){
+      const providerId=Number(b.providerId),productId=Number(b.productId);
+      if(!Number.isSafeInteger(providerId)||providerId<1||!Number.isSafeInteger(productId)||productId<1)return res.status(400).json({ok:false,error:'Proveedor o producto inválido.'});
+      if(a==='unlinkProductProvider'){
+        await sql`DELETE FROM memo_provider_prices WHERE provider_id=${providerId} AND product_id=${productId}`;
+      }else{
+        const r=await sql`WITH valid AS (
+          SELECT pv.id AS provider_id,p.id AS product_id FROM providers pv CROSS JOIN products p
+          WHERE pv.id=${providerId} AND p.id=${productId} AND p.active=TRUE
+        ), linked AS (
+          INSERT INTO memo_provider_prices(provider_id,product_id,unit_cost)
+          SELECT provider_id,product_id,NULL FROM valid WHERE TRUE ON CONFLICT(provider_id,product_id) DO NOTHING
+          RETURNING product_id
+        ) SELECT EXISTS(SELECT 1 FROM valid) AS ok`;
+        if(!r[0]?.ok)return res.status(409).json({ok:false,error:'Proveedor o producto no disponible.'});
+      }
+      return res.status(200).json({ok:true});
+    }
+    if(a==='saveCatalogCosts'){
+      if(!Array.isArray(b.prices)||!b.prices.length||b.prices.length>1000)return res.status(400).json({ok:false,error:'No hay precios válidos para guardar.'});
+      const rows=[],seen=new Set();
+      for(const x of b.prices){
+        const providerId=Number(x?.providerId),productId=Number(x?.productId),cost=x?.cost===null?null:Number(x?.cost);
+        const key=providerId+':'+productId;
+        if(!Number.isSafeInteger(providerId)||providerId<1||!Number.isSafeInteger(productId)||productId<1||seen.has(key)||!x||!Object.hasOwn(x,'cost')||!validSupplierCost(cost))
+          return res.status(400).json({ok:false,error:'Revisa los productos, proveedores y costos.'});
+        seen.add(key);rows.push({provider_id:providerId,product_id:productId,unit_cost:cost});
+      }
+      const result=await sql`WITH incoming AS (
+        SELECT * FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS x(provider_id BIGINT,product_id BIGINT,unit_cost NUMERIC)
+      ), existing AS (
+        SELECT pp.provider_id,pp.product_id FROM memo_provider_prices pp JOIN incoming i USING(provider_id,product_id)
+        JOIN products p ON p.id=pp.product_id AND p.active=TRUE FOR UPDATE OF pp
+      ), valid AS (
+        SELECT (SELECT COUNT(*) FROM existing)=(SELECT COUNT(*) FROM incoming) AS ok
+      ), saved AS (
+        UPDATE memo_provider_prices pp SET unit_cost=i.unit_cost,updated_at=NOW()
+        FROM incoming i,valid v WHERE v.ok AND pp.provider_id=i.provider_id AND pp.product_id=i.product_id RETURNING pp.product_id
+      ) SELECT (SELECT ok FROM valid) AS ok,(SELECT COUNT(*) FROM saved) AS changed`;
+      if(!result[0]?.ok)return res.status(409).json({ok:false,error:'Un vínculo ya no existe. Actualiza la página antes de guardar.'});
+      return res.status(200).json({ok:true,changed:Number(result[0].changed)});
     }
     if(a==='updateProduct'){await sql`UPDATE products SET sale_price=${num(b.price)},updated_at=NOW() WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
     if(a==='updateProductUnit'){
@@ -316,16 +415,13 @@ export default async function handler(req,res){
         ), valid AS (
           SELECT p.id FROM providers p WHERE p.id=${providerId}
             AND NOT EXISTS(SELECT 1 FROM incoming i LEFT JOIN products pr ON pr.id=i.product_id AND pr.active=TRUE WHERE pr.id IS NULL)
-        ), removed AS (
-          DELETE FROM memo_provider_prices pp USING incoming i,valid v
-          WHERE pp.provider_id=v.id AND pp.product_id=i.product_id AND i.unit_cost IS NULL RETURNING pp.product_id
         ), saved AS (
           INSERT INTO memo_provider_prices(provider_id,product_id,unit_cost)
-          SELECT v.id,i.product_id,i.unit_cost FROM incoming i CROSS JOIN valid v WHERE i.unit_cost IS NOT NULL
+          SELECT v.id,i.product_id,i.unit_cost FROM incoming i CROSS JOIN valid v WHERE TRUE
           ON CONFLICT(provider_id,product_id) DO UPDATE SET unit_cost=EXCLUDED.unit_cost,updated_at=NOW()
           RETURNING product_id
         )
-        SELECT EXISTS(SELECT 1 FROM valid) AS ok,(SELECT COUNT(*) FROM saved)+(SELECT COUNT(*) FROM removed) AS changed`;
+        SELECT EXISTS(SELECT 1 FROM valid) AS ok,(SELECT COUNT(*) FROM saved) AS changed`;
         if(!rows[0]?.ok)return res.status(409).json({ok:false,error:'El proveedor o un producto ya no está disponible. Actualiza la página.'});
         return res.status(200).json({ok:true,changed:Number(rows[0].changed)});
       }catch(e){
