@@ -1007,68 +1007,6 @@ label,.detail-sub,.order-date,.order-provider,.rank-main small,
 }
 
 
-/* ===== DICTADO RÁPIDO DE VENTAS ===== */
-.dictation-card{
-  margin-top:16px;
-  border:1px solid var(--line);
-  border-radius:16px;
-  background:var(--white);
-  padding:14px;
-}
-.dictation-head{
-  display:flex;
-  justify-content:space-between;
-  gap:10px;
-  align-items:flex-start;
-  flex-wrap:wrap;
-}
-.dictation-head h3{margin:0}
-.dictation-help{
-  margin-top:5px;
-  font-size:12px;
-  line-height:1.45;
-  color:var(--muted);
-}
-.dictation-text{
-  margin-top:12px;
-  min-height:100px;
-  resize:vertical;
-}
-.dictation-controls{
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px;
-  margin-top:10px;
-}
-.mic-btn{
-  border:0;
-  border-radius:10px;
-  padding:11px 14px;
-  min-height:44px;
-  background:var(--green);
-  color:#fff;
-  font-weight:900;
-}
-.mic-btn.listening{background:#B94A48}
-.dictation-preview{
-  display:none;
-  margin-top:12px;
-  border:1px solid var(--line);
-  background:var(--cream);
-  border-radius:12px;
-  padding:12px;
-  font-size:13px;
-}
-.dictation-preview.show{display:block}
-.dictation-preview strong{color:var(--green)}
-@media(max-width:700px){
-  .dictation-controls{
-    display:grid;
-    grid-template-columns:1fr;
-  }
-  .dictation-controls button{width:100%}
-}
-
 /* ===== DOS VISTAS: SUPERADMINISTRADOR / PADRINO ===== */
 .role-gate{
   position:fixed;
@@ -1529,35 +1467,6 @@ function memoRetryRole(){
           <div class="auto-step"><span>2. La página actualiza</span><strong>Inventario + cliente + cobranza</strong></div>
           <div class="auto-arrow">→</div>
           <div class="auto-step"><span>3. Se calculan</span><strong>Reportes + cierre + vista mensual</strong></div>
-        </div>
-
-        <div class="dictation-card">
-          <div class="dictation-head">
-            <div>
-              <h3>🎙️ Dictado rápido de venta</h3>
-              <div class="dictation-help">
-                Dicta una venta y la página intentará llenar cliente, productos, cantidades, tipo de pago y ruta.
-              </div>
-            </div>
-            <span class="auto-badge">📱 Ideal para celular</span>
-          </div>
-
-          <textarea id="dictationText" class="dictation-text"
-            placeholder="Ejemplo: Le vendí a Claudia 2 kilos de Oaxaca y 1 de Panela, a crédito."></textarea>
-
-          <div class="dictation-controls">
-            <button id="dictationMicBtn" class="mic-btn" type="button" onclick="toggleDictation()">🎤 Empezar dictado</button>
-            <button class="btn green" type="button" onclick="interpretDictation()">Interpretar venta</button>
-            <button class="btn light" type="button" onclick="clearDictation()">Limpiar</button>
-          </div>
-
-          <div id="dictationPreview" class="dictation-preview"></div>
-
-          <div id="dictationModeHelp" class="dictation-help">
-            Entiende frases como <strong>pagado</strong>, <strong>a crédito</strong>, <strong>pago parcial</strong>,
-            <strong>abono</strong>, <strong>ruta lunes</strong> y <strong>ruta martes</strong>.
-            Revisa los datos antes de guardar.
-          </div>
         </div>
 
           <div class="form-grid">
@@ -3247,236 +3156,6 @@ async function shareDesignedPDF(){
 }
 
 
-let dictationRecognition=null;
-let dictationListening=false;
-
-function normalizeSpeech(v){
-  return String(v||'').toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
-    .replace(/[.,;:!?]/g,' ')
-    .replace(/\s+/g,' ')
-    .trim();
-}
-
-function toggleDictation(){
-  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-
-  if(!SpeechRecognition){
-    alert('Este navegador no permite dictado directo. Puedes escribir la venta en el cuadro y tocar “Interpretar venta”.');
-    return;
-  }
-
-  if(dictationListening && dictationRecognition){
-    dictationRecognition.stop();
-    return;
-  }
-
-  dictationRecognition=new SpeechRecognition();
-  dictationRecognition.lang='es-MX';
-  dictationRecognition.continuous=true;
-  dictationRecognition.interimResults=true;
-
-  let finalText=dictationText.value.trim();
-
-  dictationRecognition.onstart=()=>{
-    dictationListening=true;
-    dictationMicBtn.classList.add('listening');
-    dictationMicBtn.textContent='■ Detener dictado';
-  };
-
-  dictationRecognition.onresult=e=>{
-    let interim='';
-    for(let i=e.resultIndex;i<e.results.length;i++){
-      const part=e.results[i][0].transcript;
-      if(e.results[i].isFinal){
-        finalText+=(finalText?' ':'')+part;
-      }else{
-        interim+=part;
-      }
-    }
-    dictationText.value=(finalText+(interim?' '+interim:'')).trim();
-  };
-
-  dictationRecognition.onerror=e=>{
-    console.warn('Dictado:',e.error);
-  };
-
-  dictationRecognition.onend=()=>{
-    dictationListening=false;
-    dictationMicBtn.classList.remove('listening');
-    dictationMicBtn.textContent='🎤 Empezar dictado';
-  };
-
-  dictationRecognition.start();
-}
-
-function clearDictation(){
-  if(dictationRecognition && dictationListening){
-    dictationRecognition.stop();
-  }
-  dictationText.value='';
-  dictationPreview.innerHTML='';
-  dictationPreview.classList.remove('show');
-}
-
-function productAliases(name){
-  const n=normalizeSpeech(name);
-  const variants=new Set([n,n.replace(/^queso\s+/,'')]);
-  return [...variants].filter(Boolean);
-}
-
-function parseDictatedItems(text){
-  const n=normalizeSpeech(text);
-  const found=[];
-
-  db.products.forEach(p=>{
-    const aliases=productAliases(p.name);
-    let match=null;
-
-    for(const alias of aliases){
-      const escaped=alias.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-      const patterns=[
-        new RegExp('(\\d+(?:[\\.,]\\d+)?)\\s*(?:kilos?|kg|piezas?|pzas?)\\s+(?:de\\s+)?'+escaped+'\\b','i'),
-        new RegExp('(\\d+(?:[\\.,]\\d+)?)\\s+'+escaped+'\\b','i'),
-        new RegExp(escaped+'\\s+(\\d+(?:[\\.,]\\d+)?)\\s*(?:kilos?|kg|piezas?|pzas?)?','i')
-      ];
-
-      for(const rg of patterns){
-        const m=n.match(rg);
-        if(m){
-          match={product:p,qty:Number(m[1].replace(',','.'))};
-          break;
-        }
-      }
-      if(match)break;
-    }
-
-    if(match && match.qty>0) found.push(match);
-  });
-
-  return found;
-}
-
-function findDictatedClient(text){
-  const n=normalizeSpeech(text);
-
-  const existing=db.clients
-    .slice()
-    .sort((a,b)=>normalizeSpeech(b.name).length-normalizeSpeech(a.name).length)
-    .find(c=>n.includes(normalizeSpeech(c.name)));
-
-  if(existing) return {existing:true,client:existing};
-
-  const patterns=[
-    /(?:a|al cliente|cliente)\s+([a-zñáéíóúü0-9 ]+?)(?=\s+\d+(?:[.,]\d+)?\s*(?:kilos?|kg|piezas?|pzas?)|\s+(?:le\s+)?vendi|\s+compro|\s+compró|$)/i,
-    /(?:le\s+vendi|le\s+vendí)\s+a\s+([a-zñáéíóúü0-9 ]+?)(?=\s+\d+(?:[.,]\d+)?\s*(?:kilos?|kg|piezas?|pzas?)|$)/i
-  ];
-
-  for(const p of patterns){
-    const m=text.match(p);
-    if(m && m[1].trim()){
-      return {existing:false,name:m[1].trim()};
-    }
-  }
-
-  return null;
-}
-
-function interpretDictation(){
-  const raw=dictationText.value.trim();
-  if(!raw)return alert('Dicta o escribe una venta primero.');
-
-  const n=normalizeSpeech(raw);
-  const clientInfo=findDictatedClient(raw);
-  const items=parseDictatedItems(raw);
-
-  let mode='paid';
-  if(/\babono\b/.test(n)) mode='payment_only';
-  else if(/pago parcial|parcial/.test(n)) mode='partial';
-  else if(/a credito|credito|fiado/.test(n)) mode='credit';
-  else if(/pagado|pago todo|todo pagado|de contado|contado/.test(n)) mode='paid';
-
-  let route='';
-  if(/ruta lunes|los lunes|\blunes\b/.test(n)) route='monday';
-  if(/ruta martes|los martes|\bmartes\b/.test(n)) route='tuesday';
-
-  renderClients();
-
-  if(memoProp(clientInfo,'existing')){
-    saleClientSelect.value=String(clientInfo.client.id);
-    toggleNewClientInput();
-  }else if(memoProp(clientInfo,'name')){
-    saleClientSelect.value='__new__';
-    toggleNewClientInput();
-    saleNewClient.value=clientInfo.name;
-    if(route) saleNewClientRoute.value=route;
-  }
-
-  salePaymentStatus.value=mode;
-  toggleSalePaymentFields();
-
-  if(isPadrinoMode()||mode!=='payment_only'){
-    saleRows.innerHTML='';
-
-    if(items.length){
-      items.forEach(x=>addSaleRow(x.product.name,x.qty,x.product.price));
-    }else{
-      addSaleRow('',1,'');
-    }
-  }
-
-  const amountPatterns=[
-    /(?:abono|abono de|abono con)\s*\$?\s*(\d+(?:[\.,]\d+)?)/,
-    /(?:recibi|recibio|recibió)\s*\$?\s*(\d+(?:[\.,]\d+)?)/,
-    /(?:pago parcial|parcial)\s*(?:de)?\s*\$?\s*(\d+(?:[\.,]\d+)?)/,
-    /(?:me dio|me pago|me entrego|monto recibido|pago)\s*\$?\s*(\d+(?:[\.,]\d+)?)/
-  ];
-
-  let amountMatch=null;
-  for(const rg of amountPatterns){
-    const m=n.match(rg);
-    if(m){amountMatch=m;break;}
-  }
-
-  if(isPadrinoMode()){
-    salePaidAmount.value=amountMatch?Number(amountMatch[1].replace(',','.')):mode==='credit'?0:'';
-    renderAutoTotals();
-  }else if((mode==='payment_only'||mode==='partial') && amountMatch){
-    salePaidAmount.value=Number(amountMatch[1].replace(',','.'));
-  }
-
-  const summary=[];
-  summary.push(memoProp(clientInfo,'existing')
-    ? `Cliente existente: ${clientInfo.client.name}`
-    : memoProp(clientInfo,'name')
-      ? `Cliente nuevo: ${clientInfo.name}`
-      : 'Cliente: no identificado');
-
-  if(isPadrinoMode()){
-    summary.push('Monto recibido: '+(salePaidAmount.value===''?'por confirmar':money(Number(salePaidAmount.value))));
-  }else summary.push(`Movimiento: ${
-    mode==='paid'?'Pagado':
-    mode==='credit'?'Crédito':
-    mode==='partial'?'Pago parcial':'Abono'
-  }`);
-
-  if(route && !memoProp(clientInfo,'existing')){
-    summary.push(`Ruta: ${route==='monday'?'Lunes':'Martes'}`);
-  }
-
-  if(items.length){
-    summary.push('Productos: '+items.map(x=>`${quantityText(x.qty,x.product.unit)} ${x.product.name}`).join(', '));
-  }else if(isPadrinoMode()||mode!=='payment_only'){
-    summary.push('Sin productos identificados; verifica si solo recibiste un abono.');
-  }
-
-  dictationPreview.innerHTML='<strong>Interpretación:</strong><br>'+summary.join('<br>');
-  dictationPreview.classList.add('show');
-
-  toast('Venta interpretada. Revisa antes de guardar.');
-}
-
-
 function addSaleRow(product='',qty=1,price=''){
   const tr=document.createElement('tr');
   tr.innerHTML=`
@@ -3609,19 +3288,16 @@ function renderAutoTotals(total){
 }
 function toggleSalePaymentFields(){
   const btn=document.getElementById('saveSaleButton');
-  const help=document.getElementById('dictationModeHelp');
   if(isPadrinoMode()){
     salePaidWrap.style.display='block';
     saleProductsBlock.style.display='block';
     paymentOnlyHint.style.display='none';
     salePaidLabel.textContent='Monto recibido hoy';
     if(btn&&!btn.disabled)btn.textContent='Guardar movimiento';
-    if(help)help.textContent='Ejemplo: Claudia, 2 kilos de Oaxaca, me dio 300 pesos. Revisa la mercancía y el monto recibido antes de guardar.';
     calcSaleTotal();
     return;
   }
   if(btn&&!btn.disabled)btn.textContent='Guardar venta del cliente';
-  if(help)help.textContent='Entiende frases como pagado, a crédito, pago parcial, abono, ruta lunes y ruta martes. Revisa los datos antes de guardar.';
 
   const mode=salePaymentStatus.value;
   const paymentOnly=mode==='payment_only';
