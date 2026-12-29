@@ -1,4 +1,4 @@
-/* JoYa shell offline. No se almacenan respuestas API ni claves. */
+/* JoYa shell offline. Actualización calendario CDMX v2; conserva datos locales. */
 const CACHE='joya-shell-offline-v1';
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
