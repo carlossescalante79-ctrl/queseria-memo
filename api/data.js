@@ -7,6 +7,12 @@ const sql=neon(connectionString);
 const num=v=>Number(v??0);
 const validSupplierCost=v=>v===null||(Number.isFinite(v)&&v>=0&&v<=9999999999.99&&Math.abs(v*100-Math.round(v*100))<0.0001);
 
+function businessToday(instant=new Date()){
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(instant);
+  const pick=type=>parts.find(p=>p.type===type).value;
+  return pick('year')+'-'+pick('month')+'-'+pick('day');
+}
+
 function dateOnly(value){
   if(!value) return '';
   if(value instanceof Date && !Number.isNaN(value.getTime())){
@@ -529,7 +535,7 @@ export default async function handler(req,res){
       let visit;
       try{
         visit=validateVisitRequest({requestId:randomUUID(),clientId:b.clientId,
-          date:b.date||new Date().toISOString().slice(0,10),received:b.amount,
+          date:b.date||businessToday(),received:b.amount,
           items:[],note:b.note||''});
         if(!visit.clientId||visit.received<=0)throw new Error('Selecciona un cliente y un monto de abono válido.');
       }catch(e){return res.status(400).json({ok:false,rejected:true,error:e.message})}
