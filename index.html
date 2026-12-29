@@ -1712,6 +1712,7 @@ function memoRetryRole(){
                 <select id="padrinoRouteSelect" onchange="changePadrinoRoute()" aria-label="Ruta a cobrar">
                   <option value="monday">Ruta del lunes</option>
                   <option value="tuesday">Ruta del martes</option>
+                  <option value="general">Ruta General</option>
                 </select>
               </div>
               <div class="today-route-kpis">
@@ -1755,7 +1756,7 @@ function memoRetryRole(){
                 <select id="saleNewClientRoute">
                   <option value="">Selecciona ruta</option>
                   <option value="monday">Lunes</option>
-                  <option value="tuesday">Martes</option>
+                  <option value="tuesday">Martes</option><option value="general">General</option>
                 </select>
               </div>
             </div>
@@ -1869,7 +1870,7 @@ function memoRetryRole(){
             <label>Teléfono</label>
             <input id="clientPhone" placeholder="Opcional"></div>
           <div><label>Dirección</label><textarea id="clientAddress" rows="2" placeholder="Calle, número, colonia, municipio y referencias"></textarea></div>
-          <div><label>Ruta</label><select id="clientRoute"><option value="">Sin ruta</option><option value="monday">Lunes</option><option value="tuesday">Martes</option></select></div>
+          <div><label>Ruta</label><select id="clientRoute"><option value="">Sin ruta</option><option value="monday">Lunes</option><option value="tuesday">Martes</option><option value="general">General</option></select></div>
         </div>
         <div class="form-actions">
           <button class="btn green" onclick="addClient()">Guardar cliente</button>
@@ -1946,6 +1947,10 @@ function memoRetryRole(){
               <span>🗓 Ruta de Martes</span><span class="route-total" id="tuesdayRouteTotal">$0.00</span>
             </button>
             <div class="route-panel" id="tuesdayRoutePanel"><div id="tuesdayReceivablesList"></div></div>
+            <button class="route-toggle" type="button" onclick="toggleRoutePanel('generalRoutePanel',this)">
+              <span>🗓 Ruta General</span><span class="route-total" id="generalRouteTotal">$0.00</span>
+            </button>
+            <div class="route-panel" id="generalRoutePanel"><div id="generalReceivablesList"></div></div>
             <div id="unassignedReceivables" hidden>
               <button class="route-toggle" type="button" onclick="toggleRoutePanel('unassignedRoutePanel',this)">
                 <span>Sin ruta asignada</span><span class="route-total" id="unassignedRouteTotal">$0.00</span>
@@ -2333,7 +2338,7 @@ function memoRetryRole(){
         <select id="editClientRoute">
           <option value="">Sin ruta</option>
           <option value="monday">Lunes</option>
-          <option value="tuesday">Martes</option>
+          <option value="tuesday">Martes</option><option value="general">General</option>
         </select>
       </div>
     </div>
@@ -2810,11 +2815,15 @@ function retryAppStartup(){
   }).then(function(){startupPromise=null;});
   return startupPromise;
 }
+function validRoute(route){return ['monday','tuesday','general'].includes(route);}
+function routeShortName(route){return route==='monday'?'Lunes':route==='tuesday'?'Martes':route==='general'?'General':'Sin ruta';}
+function routeLabel(route){return route==='monday'?'Ruta del lunes':route==='tuesday'?'Ruta del martes':route==='general'?'Ruta General':'Sin ruta';}
+function defaultRouteForDay(day){return day===1?'monday':day===2?'tuesday':'general';}
 function setPadrinoDefaultRoute(){
   const select=document.getElementById('padrinoRouteSelect');
   if(!select || select.dataset.initialized==='true')return;
   const day=joyaWeekday();
-  select.value=day===2?'tuesday':'monday';
+  select.value=defaultRouteForDay(day);
   select.dataset.initialized='true';
   select.dataset.previousRoute=select.value;
 }
@@ -2824,11 +2833,11 @@ function renderPadrinoRoute(){
   if(!select || !listEl)return;
 
   setPadrinoDefaultRoute();
-  const route=select.value||'monday';
-  const routeName=route==='tuesday'?'martes':'lunes';
+  const route=validRoute(select.value)?select.value:defaultRouteForDay(joyaWeekday());
+  const routeName=routeLabel(route);
   const today=localToday();
   const day=joyaWeekday(today);
-  const automatic=(day===1 && route==='monday') || (day===2 && route==='tuesday');
+  const automatic=route===defaultRouteForDay(day);
 
   const rows=db.clients.filter(c=>c.route===route).map(c=>{
     const sales=clientHistorySales(c);
@@ -2836,7 +2845,7 @@ function renderPadrinoRoute(){
   }).filter(x=>x.balance>0).sort((a,b)=>b.balance-a.balance);
 
   const total=rows.reduce((sum,x)=>sum+x.balance,0);
-  document.getElementById('padrinoRouteTitle').textContent=`Cobranza de la ruta del ${routeName}`;
+  document.getElementById('padrinoRouteTitle').textContent=`Cobranza · ${routeName}`;
   document.getElementById('padrinoRouteDate').textContent=automatic
     ? `Ruta de hoy · ${longDate(today)}`
     : `${longDate(today)} · Ruta seleccionada manualmente`;
@@ -2846,7 +2855,7 @@ function renderPadrinoRoute(){
   listEl.innerHTML=rows.map(x=>`<button type="button" class="today-route-row route-client-button" onclick="openClientHistory(${Number(x.client.id)})" aria-label="Ver historial de ${htmlSafe(x.client.name)}">
     <span><strong>${htmlSafe(x.client.name)}</strong><small>Ver historial · ${htmlSafe(x.client.phone||'Sin teléfono')}</small></span>
     <b>${money(x.balance)}</b><span class="route-chevron" aria-hidden="true">›</span>
-  </button>`).join('')||`<div class="route-empty">No hay clientes pendientes en la ruta del ${routeName}.</div>`;
+  </button>`).join('')||`<div class="route-empty">No hay clientes pendientes en ${routeName}.</div>`;
 }
 
 function adminCloseMenu(restoreFocus){
@@ -3202,9 +3211,10 @@ async function savePurchasePrices(){
 // La selección de venta se mantiene por ID, no por el texto escrito. La lista funciona también offline.
 function activeSaleRoute(){
   setPadrinoDefaultRoute();
-  return memoById('padrinoRouteSelect').value==='tuesday'?'tuesday':'monday';
+  const route=memoById('padrinoRouteSelect').value;
+  return validRoute(route)?route:defaultRouteForDay(joyaWeekday());
 }
-function routeNameForSale(route=activeSaleRoute()){return route==='tuesday'?'martes':'lunes';}
+function routeNameForSale(route=activeSaleRoute()){return routeLabel(route);}
 function routeSearchText(value){
   const raw=String(value||'').toLowerCase().trim();
   return (typeof raw.normalize==='function'?raw.normalize('NFD').replace(/[\u0300-\u036f]/g,''):raw).replace(/\s+/g,' ');
@@ -3219,7 +3229,7 @@ function routeSaleClients(){
   // Un rechazo antiguo puede pertenecer a un cliente sin ruta; solo permitirlo al corregir ese movimiento.
   const q=offEditing?offState.queue.find(x=>x.id===offEditing):null;
   const correctionId=q&&q.payload.clientId;
-  return all.filter(c=>c.route===route||(!['monday','tuesday'].includes(c.route)&&correctionId!=null&&String(c.id)===String(correctionId)));
+  return all.filter(c=>c.route===route||(!validRoute(c.route)&&correctionId!=null&&String(c.id)===String(correctionId)));
 }
 function matchingRouteClients(query){
   const words=routeSearchText(query).split(' ').filter(Boolean);
@@ -3231,7 +3241,7 @@ function routeSaleHasDraft(){
     [...saleRows.querySelectorAll('.sale-row-product')].some(el=>el.value.trim()));
 }
 function changePadrinoRoute(){
-  const select=memoById('padrinoRouteSelect'),previous=select.dataset.previousRoute||'monday';
+  const select=memoById('padrinoRouteSelect'),previous=select.dataset.previousRoute||defaultRouteForDay(joyaWeekday());
   if(select.value===previous)return;
   if(automaticVisitSaving||offEditing){select.value=previous;return alert('Termina o cancela el movimiento en curso antes de cambiar de ruta.');}
   if(routeSaleHasDraft()&&!confirm('Hay un movimiento en captura. Cambiar la ruta quitará el cliente seleccionado; los productos y el monto se conservarán. ¿Continuar?')){select.value=previous;return;}
@@ -3250,7 +3260,7 @@ function renderSaleClientPicker(){
   const localMatch=current.startsWith('offline:')?choices.find(c=>!String(c.id).startsWith('offline:')&&offName(c.name)===current.slice(8)):null;
   select.innerHTML=(padrino?'<option value="__none__">Selecciona un cliente</option>':'')+'<option value="__new__">+ Cliente nuevo</option>'+
     choices.map(c=>{
-      const r=c.route==='monday'?'Lunes':c.route==='tuesday'?'Martes':'Sin ruta';
+      const r=routeShortName(c.route);
       return `<option value="${htmlSafe(c.id)}">${htmlSafe(c.name)} · ${r}${String(c.id).startsWith('offline:')?' (local)':''}</option>`;
     }).join('');
   if([...select.options].some(o=>o.value===current)&&!(padrino&&current==='__new__'&&select.dataset.newClientChosen!=='true'&&!saleNewClient.value.trim()))select.value=current;
@@ -3269,7 +3279,7 @@ function renderSaleClientPicker(){
 function updateRouteClientHint(){
   if(!isPadrinoMode())return;
   const hint=memoById('routeClientHint'),count=routeSaleClients().filter(c=>c.route===activeSaleRoute()).length;
-  hint.textContent=saleClientSelect.value==='__new__'?'Nuevo cliente · Ruta del '+routeNameForSale():'Ruta del '+routeNameForSale()+' · '+count+' cliente'+(count===1?'':'s')+' disponible'+(count===1?'':'s');
+  hint.textContent=saleClientSelect.value==='__new__'?'Nuevo cliente · '+routeNameForSale():routeNameForSale()+' · '+count+' cliente'+(count===1?'':'s')+' disponible'+(count===1?'':'s');
 }
 function routeClientOptionsButtons(){return [...memoById('routeClientOptions').querySelectorAll('.route-client-choice')];}
 let routeActiveOption=-1;
@@ -3279,7 +3289,7 @@ function renderRouteClientOptions(){
   const items=matchingRouteClients(selected&&input.value===selected.name?'':input.value);
   panel.innerHTML='<button type="button" class="route-client-choice new" id="route-option-new" data-client-id="__new__" role="option" aria-selected="false"><span>＋ Cliente nuevo</span></button>'+
     items.map((c,i)=>`<button type="button" class="route-client-choice" id="route-option-${i}" role="option" aria-selected="${String(c.id)===saleClientSelect.value}" data-client-id="${htmlSafe(c.id)}"><span class="route-choice-name">${htmlSafe(c.name)}${String(c.id).startsWith('offline:')?'<small>Registrado en esta tablet</small>':!c.route?'<small>Sin ruta · movimiento en corrección</small>':''}</span><span aria-hidden="true">›</span></button>`).join('')+
-    (items.length?'':'<div class="route-client-empty">No hay coincidencias en la ruta del '+routeNameForSale()+'. Puedes buscar otro nombre o agregar un cliente nuevo.</div>');
+    (items.length?'':'<div class="route-client-empty">No hay coincidencias en '+routeNameForSale()+'. Puedes buscar otro nombre o agregar un cliente nuevo.</div>');
   panel.querySelectorAll('.route-client-choice').forEach(b=>b.addEventListener('click',()=>selectRouteClient(b.dataset.clientId)));
   routeActiveOption=-1;input.removeAttribute('aria-activedescendant');
 }
@@ -3359,6 +3369,7 @@ function renderClients(){
           <option value="" ${!c.route?'selected':''}>Sin ruta</option>
           <option value="monday" ${c.route==='monday'?'selected':''}>Lunes</option>
           <option value="tuesday" ${c.route==='tuesday'?'selected':''}>Martes</option>
+          <option value="general" ${c.route==='general'?'selected':''}>General</option>
         </select></td>
         <td><button class="btn light" onclick="openEditClient(${c.id})">Editar perfil</button> <button class="small-delete" onclick="deleteClient(${c.id})">Eliminar</button></td>
       </tr>`;
@@ -4232,11 +4243,11 @@ async function saveSale(openWhatsAppAfterSave){
     newClientName=saleNewClient.value.trim();
     if(!newClientName)return alert('Escribe el nombre del cliente nuevo.');
     newClientRoute=isPadrinoMode()?activeSaleRoute():saleNewClientRoute.value;
-    if(!newClientRoute)return alert('Selecciona la ruta del cliente: Lunes o Martes.');
+    if(!newClientRoute)return alert('Selecciona la ruta del cliente: Lunes, Martes o General.');
     if(isPadrinoMode()){
       const existing=allSaleClients().find(c=>offName(c.name)===offName(newClientName));
       if(existing){
-        const where=existing.route==='monday'?'lunes':existing.route==='tuesday'?'martes':'sin ruta asignada';
+        const where=routeShortName(existing.route);
         return alert('Ya existe un cliente con ese nombre ('+where+'). Selecciona el cliente registrado o usa un nombre distinto para un cliente nuevo.');
       }
     }
@@ -4579,7 +4590,7 @@ function renderOpeningClients(){
   const select=document.getElementById('openingClientSelect');
   const current=select.value;
   select.innerHTML='<option value="">Selecciona un cliente</option>'+db.clients.slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(c=>{
-    const route=c.route==='monday'?'Lunes':c.route==='tuesday'?'Martes':'Sin ruta';
+    const route=routeShortName(c.route);
     return `<option value="${Number(c.id)}">${htmlSafe(c.name)} · ${route}</option>`;
   }).join('');
   select.value=db.clients.some(c=>String(c.id)===current)?current:'';
@@ -4691,7 +4702,7 @@ function renderReceivables(){
   largestDebtAmount.textContent=rows[0]?money(rows[0].balance):'$0.00';
 
   paymentClientSelect.innerHTML=rows.map(x=>{
-    const r=x.client.route==='monday'?'Lunes':x.client.route==='tuesday'?'Martes':'Sin ruta';
+    const r=routeShortName(x.client.route);
     return `<option value="${x.client.id}">${x.client.name} · ${r} · debe ${money(x.balance)}</option>`;
   }).join('')||'<option value="">Sin clientes con saldo</option>';
 
@@ -4699,11 +4710,13 @@ function renderReceivables(){
 
   const monday=rows.filter(x=>x.client.route==='monday');
   const tuesday=rows.filter(x=>x.client.route==='tuesday');
-  const unassigned=rows.filter(x=>!['monday','tuesday'].includes(x.client.route));
+  const general=rows.filter(x=>x.client.route==='general');
+  const unassigned=rows.filter(x=>!validRoute(x.client.route));
   document.getElementById('unassignedReceivables').hidden=unassigned.length===0;
   document.getElementById('unassignedRouteTotal').textContent=money(unassigned.reduce((s,x)=>s+x.balance,0));
   mondayRouteTotal.textContent=money(monday.reduce((s,x)=>s+x.balance,0));
   tuesdayRouteTotal.textContent=money(tuesday.reduce((s,x)=>s+x.balance,0));
+  memoById('generalRouteTotal').textContent=money(general.reduce((s,x)=>s+x.balance,0));
 
   const draw=list=>list.map(x=>`<div class="rank-row clickable-debt" onclick="openCreditDetail(${x.client.id})" title="Ver créditos pendientes">
     <div class="rank-num">💳</div>
@@ -4716,6 +4729,7 @@ function renderReceivables(){
 
   mondayReceivablesList.innerHTML=draw(monday);
   tuesdayReceivablesList.innerHTML=draw(tuesday);
+  memoById('generalReceivablesList').innerHTML=draw(general);
   document.getElementById('unassignedReceivablesList').innerHTML=draw(unassigned);
 }
 
@@ -4941,7 +4955,7 @@ function openClientHistory(clientId){
   const dialog=document.getElementById('clientHistoryDialog');
   if(!dialog||!history)return;
   document.getElementById('clientHistoryDialogTitle').textContent='Historial de '+history.client.name;
-  const route=history.client.route==='monday'?'Ruta del lunes':history.client.route==='tuesday'?'Ruta del martes':'Sin ruta';
+  const route=routeLabel(history.client.route);
   document.getElementById('clientHistoryDialogSubtitle').textContent=route+' · '+history.sales.filter(s=>!isOpeningBalance(s)).length+' ventas';
   document.getElementById('clientHistoryDialogBody').innerHTML=renderHistoryStats(history)+offSelectedHistory({id:history.client.id,name:history.client.name})+'<div class="history-list-label">Ventas, saldos iniciales y abonos · más recientes primero</div>'+renderHistoryMovements(history);
   if(!dialog.open)dialog.showModal();
@@ -4982,7 +4996,7 @@ function openCreditDetail(clientId){
   document.getElementById('creditCleanupToolbar').innerHTML=credits.length?`<div class="cleanup-card"><div><strong>Créditos de prueba de ${htmlSafe(c.name)}</strong><small>Saldo pendiente: ${money(historyMoneySum(credits,'pendingAmount'))}</small></div><button class="cleanup-action" type="button" onclick="openCreditCleanup('client',${Number(c.id)})">Limpiar cobranza del cliente</button></div>`:'';
 
   creditDetailTitle.textContent=c.name;
-  creditDetailSubtitle.textContent=`Créditos pendientes · ${c.route==='monday'?'Ruta Lunes':c.route==='tuesday'?'Ruta Martes':'Sin ruta'}`;
+  creditDetailSubtitle.textContent=`Créditos pendientes · ${routeLabel(c.route)}`;
 
   creditDetailList.innerHTML=credits.map(s=>{
     const salePayments=(db.payments||[])
@@ -6035,7 +6049,7 @@ function offEdit(id){
   saleDate.value=p.date;saleDate.dataset.manual='correction';
   const original=allSaleClients().find(c=>p.clientId!=null?String(c.id)===String(p.clientId):offName(c.name)===offName(p.client||p.newClientName));
   const route=original&&original.route||p.newClientRoute;
-  if(['monday','tuesday'].includes(route)){
+  if(validRoute(route)){
     const r=memoById('padrinoRouteSelect');r.value=route;r.dataset.previousRoute=route;r.dataset.manual='true';
   }
   resetRouteClientSelection();renderSaleClientPicker();
