@@ -1521,6 +1521,25 @@ body.admin-mode .view{min-width:0;max-width:100%}
 .off-history{background:#fef6dc;border:1px solid #e5cd7d;border-radius:12px;margin:8px 0;padding:10px;color:#624b14}
 #offEditNotice{margin-top:10px;color:#9a4c12;font-weight:700}
 </style>
+<style>
+body.padrino-mode #saleClientSelect{display:none!important}
+.route-client-picker{position:relative;min-width:0}
+.route-search-field{display:flex;align-items:stretch;border-radius:12px;border:1px solid var(--line);background:var(--white);overflow:hidden}
+.route-search-field:focus-within{border-color:var(--green);box-shadow:0 0 0 2px color-mix(in srgb,var(--green) 18%,transparent)}
+.route-search-field input{width:100%;min-width:0;flex:1;border:none!important;background:transparent;font-size:16px;padding:14px 12px;box-shadow:none!important;outline:none}
+.route-search-open{flex:none;width:50px;border:0;border-left:1px solid var(--line);background:var(--cream);color:var(--green);font-size:24px;font-weight:700;cursor:pointer}
+.route-client-options{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--white);margin-top:6px;overflow:auto;max-height:300px;box-shadow:0 8px 16px #00000012}
+.route-client-options[hidden]{display:none!important}
+.route-client-choice{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:12px;width:100%;min-height:49px;padding:12px;border:0;border-bottom:1px solid var(--line);background:var(--white);color:var(--text);font:inherit;cursor:pointer}
+.route-client-choice:last-child{border-bottom:0}
+.route-client-choice.new{position:sticky;top:0;z-index:1;color:var(--green);background:var(--cream);font-weight:800}
+.route-client-choice.active,.route-client-choice:focus-visible,.route-client-choice:hover{background:var(--cream);outline:2px solid var(--green);outline-offset:-2px}
+.route-choice-name{min-width:0;overflow-wrap:anywhere;font-weight:650}
+.route-client-choice small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.route-client-hint{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.4}
+.route-client-empty{padding:14px;font-size:14px;color:var(--muted);line-height:1.4}
+body.padrino-mode #saleNewClientRoute:disabled{opacity:1;color:var(--green);font-weight:700;cursor:default}
+</style>
 </head>
 <body>
 <div class="role-gate" id="roleGate" aria-labelledby="roleGateTitle">
@@ -1682,7 +1701,7 @@ function memoRetryRole(){
               <div class="off-actions"><button id="offSyncButton" type="button" class="btn green" onclick="offSync()">Sincronizar ventas</button><button type="button" class="btn light" onclick="offExport()">Respaldar pendientes</button></div>
               <details><summary>Movimientos pendientes</summary><div id="offSalesList"></div></details>
               <details><summary>Comprobantes sincronizados en esta tablet</summary><div id="offReceiptList"></div></details>
-              <div id="offEditNotice" hidden>Corrigiendo movimiento rechazado. <button type="button" class="btn light" onclick="offCancelEdit()">Cancelar corrección</button></div>
+              <div id="offEditNotice" hidden>Corrigiendo movimiento local. <button type="button" class="btn light" onclick="offCancelEdit()">Cancelar corrección</button></div>
             </section>
             <div class="today-route-card">
               <div class="today-route-head">
@@ -1690,7 +1709,7 @@ function memoRetryRole(){
                   <h3 id="padrinoRouteTitle">Cobranza de la ruta de hoy</h3>
                   <p id="padrinoRouteDate"></p>
                 </div>
-                <select id="padrinoRouteSelect" onchange="this.dataset.manual='true';renderPadrinoRoute()" aria-label="Ruta a cobrar">
+                <select id="padrinoRouteSelect" onchange="changePadrinoRoute()" aria-label="Ruta a cobrar">
                   <option value="monday">Ruta del lunes</option>
                   <option value="tuesday">Ruta del martes</option>
                 </select>
@@ -1720,8 +1739,16 @@ function memoRetryRole(){
               <input id="saleDate" type="date" onchange="this.dataset.manual=this.value===localToday()?'':'true';renderSales();renderPadrinoRoute()">
             </div>
             <div>
-              <label>Cliente</label>
-              <select id="saleClientSelect" onchange="toggleNewClientInput()"></select>
+              <label for="routeClientSearch">Cliente</label>
+              <select id="saleClientSelect" onchange="toggleNewClientInput()" aria-label="Cliente de la venta"></select>
+              <div id="routeClientPicker" class="padrino-only route-client-picker">
+                <div class="route-search-field">
+                  <input id="routeClientSearch" type="search" autocomplete="off" spellcheck="false" placeholder="Escribe el nombre del cliente..." role="combobox" aria-label="Buscar cliente de la ruta" aria-autocomplete="list" aria-expanded="false" aria-controls="routeClientOptions" onfocus="openRouteClientOptions(true)" oninput="filterRouteClientOptions()" onkeydown="routeClientKeydown(event)">
+                  <button type="button" class="route-search-open" onclick="toggleRouteClientOptions()" aria-label="Mostrar clientes de la ruta" tabindex="-1">⌄</button>
+                </div>
+                <div id="routeClientOptions" class="route-client-options" role="listbox" aria-label="Clientes de la ruta" hidden></div>
+                <div id="routeClientHint" class="route-client-hint" aria-live="polite"></div>
+              </div>
               <input id="saleNewClient" oninput="renderAutoTotals()" placeholder="Nombre del cliente nuevo" style="display:none;margin-top:8px">
               <div id="saleNewClientRouteWrap" class="route-new-client">
                 <label style="margin-top:8px">Ruta</label>
@@ -2387,6 +2414,36 @@ function memoRetryRole(){
   </div>
 </dialog>
 
+<dialog id="saleCorrectionDialog" class="cleanup-dialog" aria-labelledby="saleCorrectionTitle" oncancel="event.preventDefault();closeSaleCorrection()" onclose="memoById('saleCorrectionKey').value='';saleCorrectionDraft=null">
+  <h2 id="saleCorrectionTitle">Editar pedido</h2>
+  <div class="cleanup-summary" id="saleCorrectionSummary"></div>
+  <div id="saleCorrectionEdit">
+    <div id="saleCorrectionRows"></div>
+    <button type="button" class="btn light" onclick="addCorrectionRow()">+ Agregar producto</button>
+    <label for="saleCorrectionPaid">Pago aplicado a esta venta</label>
+    <input type="number" min="0" step="0.01" inputmode="decimal" id="saleCorrectionPaid" oninput="calcCorrectionTotal()">
+    <p>Abonos posteriores vinculados: <strong id="saleCorrectionLinked"></strong>. No se modifican los pagos a créditos anteriores.</p>
+    <label for="saleCorrectionNote">Nota</label><textarea id="saleCorrectionNote" rows="2"></textarea>
+    <div class="cleanup-summary"><strong>Total: <span id="saleCorrectionTotal"></span></strong><strong>Pendiente de esta venta: <span id="saleCorrectionPending"></span></strong></div>
+  </div>
+  <p id="saleCorrectionDelete" hidden>Se eliminará esta venta del historial y de los totales. Se recuperará su cantidad en inventario y se restará su saldo pendiente. Los pagos de otros pedidos se conservan.</p>
+  <div id="saleCorrectionKeyBox"><label for="saleCorrectionKey">Clave de administrador</label><input id="saleCorrectionKey" type="password" autocomplete="off"><p>Se requiere para ventas antiguas o registradas en otro dispositivo.</p></div>
+  <div class="cleanup-error" id="saleCorrectionError" role="alert"></div>
+  <div class="form-actions"><button type="button" class="btn light" onclick="closeSaleCorrection()">Cancelar</button><button type="button" class="btn" id="saleCorrectionConfirm" onclick="submitSaleCorrection()">Guardar cambios</button></div>
+</dialog>
+<style>
+#saleCorrectionDialog{width:min(620px,calc(100% - 24px))}
+#saleCorrectionDialog [hidden]{display:none!important}
+#saleCorrectionDialog select,#saleCorrectionDialog textarea{width:100%;font-size:16px;min-height:44px}
+.sale-correction-row{padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.cor-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:8px}
+.cor-fields .cor-remove{min-height:44px}
+.sale-ticket-actions{flex-wrap:wrap;gap:8px}
+.sale-ticket-actions>button{min-height:44px}
+.sale-ticket-actions .sale-correction-delete,#saleCorrectionConfirm.danger{color:#fff;background:#a63737}
+@media(max-width:500px){.cor-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cor-fields .cor-remove{grid-column:1/-1}.sale-ticket-actions>button{flex:1 1 100%}}
+</style>
+
 <dialog id="creditCleanupDialog" class="cleanup-dialog" aria-labelledby="cleanupTitle" oncancel="if(cleanupBusy){event.preventDefault()}else{document.getElementById('cleanupAdminKey').value='';cleanupDraft=null}">
   <h2 id="cleanupTitle">Eliminar créditos de prueba</h2>
   <p id="cleanupIntro"></p>
@@ -2606,7 +2663,7 @@ async function loadData(){
     try{await offCache();}catch(e){offError='No se pudo actualizar la memoria local: '+e.message;}
   }
   selectedOrderId=memoProp(db.orders[0],'id')||null;
-  if(!offCached&&!offState.queue.length&&lastVisitTicket&&lastVisitTicket.saleId!=null&&!db.sales.some(s=>String(s.id)===String(lastVisitTicket.saleId))){lastVisitTicket=null;renderLastTicket();}
+  if(!offCached&&!offState.queue.length&&lastVisitTicket&&lastVisitTicket.saleId!=null&&!db.sales.some(s=>String(s.id)===String(lastVisitTicket.saleId)&&!Number(s.revision))){lastVisitTicket=null;renderLastTicket();}
   renderAll();
 }
 
@@ -2759,6 +2816,7 @@ function setPadrinoDefaultRoute(){
   const day=joyaWeekday();
   select.value=day===2?'tuesday':'monday';
   select.dataset.initialized='true';
+  select.dataset.previousRoute=select.value;
 }
 function renderPadrinoRoute(){
   const select=document.getElementById('padrinoRouteSelect');
@@ -3141,24 +3199,155 @@ async function savePurchasePrices(){
   finally{purchasePricesSaving=false;renderProviderPricing();}
 }
 
+// La selección de venta se mantiene por ID, no por el texto escrito. La lista funciona también offline.
+function activeSaleRoute(){
+  setPadrinoDefaultRoute();
+  return memoById('padrinoRouteSelect').value==='tuesday'?'tuesday':'monday';
+}
+function routeNameForSale(route=activeSaleRoute()){return route==='tuesday'?'martes':'lunes';}
+function routeSearchText(value){
+  const raw=String(value||'').toLowerCase().trim();
+  return (typeof raw.normalize==='function'?raw.normalize('NFD').replace(/[\u0300-\u036f]/g,''):raw).replace(/\s+/g,' ');
+}
+function allSaleClients(){
+  return db.clients.concat(isPadrinoMode()?offPendingClients():[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'es',{sensitivity:'base'}));
+}
+function routeSaleClients(){
+  const all=allSaleClients();
+  if(!isPadrinoMode())return all;
+  const route=activeSaleRoute();
+  // Un rechazo antiguo puede pertenecer a un cliente sin ruta; solo permitirlo al corregir ese movimiento.
+  const q=offEditing?offState.queue.find(x=>x.id===offEditing):null;
+  const correctionId=q&&q.payload.clientId;
+  return all.filter(c=>c.route===route||(!['monday','tuesday'].includes(c.route)&&correctionId!=null&&String(c.id)===String(correctionId)));
+}
+function matchingRouteClients(query){
+  const words=routeSearchText(query).split(' ').filter(Boolean);
+  return routeSaleClients().filter(c=>words.every(word=>routeSearchText(c.name).includes(word)));
+}
+function routeSaleHasDraft(){
+  return !!(automaticVisitSaving||offEditing||salePaidAmount.value!==''||saleNote.value.trim()||
+    saleNewClient.value.trim()||(saleClientSelect.value&&!['__new__','__none__'].includes(saleClientSelect.value))||
+    [...saleRows.querySelectorAll('.sale-row-product')].some(el=>el.value.trim()));
+}
+function changePadrinoRoute(){
+  const select=memoById('padrinoRouteSelect'),previous=select.dataset.previousRoute||'monday';
+  if(select.value===previous)return;
+  if(automaticVisitSaving||offEditing){select.value=previous;return alert('Termina o cancela el movimiento en curso antes de cambiar de ruta.');}
+  if(routeSaleHasDraft()&&!confirm('Hay un movimiento en captura. Cambiar la ruta quitará el cliente seleccionado; los productos y el monto se conservarán. ¿Continuar?')){select.value=previous;return;}
+  select.dataset.manual='true';select.dataset.previousRoute=select.value;
+  resetRouteClientSelection();renderPadrinoRoute();renderSaleClientPicker();
+}
+function resetRouteClientSelection(){
+  saleClientSelect.value='__none__';saleClientSelect.dataset.newClientChosen='';saleNewClient.value='';
+  memoById('routeClientSearch').value='';
+  closeRouteClientOptions();
+}
+function renderSaleClientPicker(){
+  const select=memoById('saleClientSelect');if(!select)return;
+  const padrino=isPadrinoMode(),current=select.value;
+  const choices=routeSaleClients();
+  const localMatch=current.startsWith('offline:')?choices.find(c=>!String(c.id).startsWith('offline:')&&offName(c.name)===current.slice(8)):null;
+  select.innerHTML=(padrino?'<option value="__none__">Selecciona un cliente</option>':'')+'<option value="__new__">+ Cliente nuevo</option>'+
+    choices.map(c=>{
+      const r=c.route==='monday'?'Lunes':c.route==='tuesday'?'Martes':'Sin ruta';
+      return `<option value="${htmlSafe(c.id)}">${htmlSafe(c.name)} · ${r}${String(c.id).startsWith('offline:')?' (local)':''}</option>`;
+    }).join('');
+  if([...select.options].some(o=>o.value===current)&&!(padrino&&current==='__new__'&&select.dataset.newClientChosen!=='true'&&!saleNewClient.value.trim()))select.value=current;
+  else if(localMatch)select.value=String(localMatch.id);
+  else if(padrino){select.value='__none__';if(current&&!['__new__','__none__'].includes(current))memoById('routeClientSearch').value='';}
+  else select.value='__new__';
+  if(padrino){
+    const chosen=choices.find(c=>String(c.id)===select.value);
+    // Una sincronización no debe borrar lo que se está escribiendo.
+    if(chosen)memoById('routeClientSearch').value=chosen.name;
+    updateRouteClientHint();
+    if(!memoById('routeClientOptions').hidden)renderRouteClientOptions();
+  }
+  toggleNewClientInput();
+}
+function updateRouteClientHint(){
+  if(!isPadrinoMode())return;
+  const hint=memoById('routeClientHint'),count=routeSaleClients().filter(c=>c.route===activeSaleRoute()).length;
+  hint.textContent=saleClientSelect.value==='__new__'?'Nuevo cliente · Ruta del '+routeNameForSale():'Ruta del '+routeNameForSale()+' · '+count+' cliente'+(count===1?'':'s')+' disponible'+(count===1?'':'s');
+}
+function routeClientOptionsButtons(){return [...memoById('routeClientOptions').querySelectorAll('.route-client-choice')];}
+let routeActiveOption=-1;
+function renderRouteClientOptions(){
+  const input=memoById('routeClientSearch'),panel=memoById('routeClientOptions');
+  const selected=routeSaleClients().find(c=>String(c.id)===saleClientSelect.value);
+  const items=matchingRouteClients(selected&&input.value===selected.name?'':input.value);
+  panel.innerHTML='<button type="button" class="route-client-choice new" id="route-option-new" data-client-id="__new__" role="option" aria-selected="false"><span>＋ Cliente nuevo</span></button>'+
+    items.map((c,i)=>`<button type="button" class="route-client-choice" id="route-option-${i}" role="option" aria-selected="${String(c.id)===saleClientSelect.value}" data-client-id="${htmlSafe(c.id)}"><span class="route-choice-name">${htmlSafe(c.name)}${String(c.id).startsWith('offline:')?'<small>Registrado en esta tablet</small>':!c.route?'<small>Sin ruta · movimiento en corrección</small>':''}</span><span aria-hidden="true">›</span></button>`).join('')+
+    (items.length?'':'<div class="route-client-empty">No hay coincidencias en la ruta del '+routeNameForSale()+'. Puedes buscar otro nombre o agregar un cliente nuevo.</div>');
+  panel.querySelectorAll('.route-client-choice').forEach(b=>b.addEventListener('click',()=>selectRouteClient(b.dataset.clientId)));
+  routeActiveOption=-1;input.removeAttribute('aria-activedescendant');
+}
+function openRouteClientOptions(fromFocus=false){
+  if(!isPadrinoMode())return;
+  const input=memoById('routeClientSearch'),panel=memoById('routeClientOptions');
+  if(fromFocus&&routeSaleClients().some(c=>String(c.id)===saleClientSelect.value))input.select();
+  panel.hidden=false;input.setAttribute('aria-expanded','true');renderRouteClientOptions();
+}
+function closeRouteClientOptions(){
+  const input=memoById('routeClientSearch'),panel=memoById('routeClientOptions');if(!panel||!input)return;
+  panel.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');routeActiveOption=-1;
+}
+function toggleRouteClientOptions(){
+  const panel=memoById('routeClientOptions');
+  if(panel.hidden){openRouteClientOptions();}else closeRouteClientOptions();
+}
+function filterRouteClientOptions(){
+  // Nunca conservar la selección de otro cliente si el texto cambia.
+  saleClientSelect.value='__none__';saleClientSelect.dataset.newClientChosen='';saleNewClient.value='';
+  toggleNewClientInput();updateRouteClientHint();openRouteClientOptions();
+}
+function selectRouteClient(id){
+  if(![...saleClientSelect.options].some(o=>o.value===String(id)))return;
+  const input=memoById('routeClientSearch'),query=saleClientSelect.value==='__none__'?input.value.trim():'';
+  if(id==='__new__'){
+    saleClientSelect.value='__new__';saleClientSelect.dataset.newClientChosen='true';
+    saleNewClient.value=query;
+    input.value='';
+    toggleNewClientInput();updateRouteClientHint();closeRouteClientOptions();
+    saleNewClient.focus();return;
+  }
+  const c=routeSaleClients().find(x=>String(x.id)===String(id));
+  if(!c)return;
+  saleClientSelect.value=String(c.id);saleClientSelect.dataset.newClientChosen='';input.value=c.name;saleNewClient.value='';
+  toggleNewClientInput();updateRouteClientHint();closeRouteClientOptions();input.blur();
+}
+function routeClientKeydown(event){
+  if(event.key==='Escape'){event.preventDefault();closeRouteClientOptions();return;}
+  if(!['ArrowDown','ArrowUp','Enter'].includes(event.key))return;
+  const panel=memoById('routeClientOptions');
+  if(panel.hidden){if(event.key==='Enter')return;openRouteClientOptions();}
+  const entries=routeClientOptionsButtons();if(!entries.length)return;
+  if(event.key==='Enter'){
+    event.preventDefault();
+    if(routeActiveOption>=0)selectRouteClient(entries[routeActiveOption].dataset.clientId);
+    else if(entries.length===2)selectRouteClient(entries[1].dataset.clientId);
+    return;
+  }
+  event.preventDefault();
+  routeActiveOption=event.key==='ArrowDown'?Math.min(routeActiveOption+1,entries.length-1):Math.max(0,routeActiveOption<0?entries.length-1:routeActiveOption-1);
+  entries.forEach((b,i)=>b.classList.toggle('active',i===routeActiveOption));
+  const item=entries[routeActiveOption];
+  memoById('routeClientSearch').setAttribute('aria-activedescendant',item.id);
+  item.scrollIntoView({block:'nearest'});
+}
+memoById('routeClientPicker').addEventListener('focusout',event=>{
+  if(event.relatedTarget&&!memoById('routeClientPicker').contains(event.relatedTarget))closeRouteClientOptions();
+});
+document.addEventListener('pointerdown',event=>{
+  const picker=memoById('routeClientPicker');
+  if(picker&&!picker.contains(event.target))closeRouteClientOptions();
+});
 function renderClients(){
   if(!Array.isArray(db.clients)) db.clients=[];
   if(!Array.isArray(db.payments)) db.payments=[];
   if(!db.inventory) db.inventory={};
-
-  const current=typeof saleClientSelect!=='undefined'?saleClientSelect.value:'';
-  const localMatch=current.startsWith('offline:')?db.clients.find(c=>offName(c.name)===current.slice(8)):null;
-  if(typeof saleClientSelect!=='undefined'){
-    saleClientSelect.innerHTML=`<option value="__new__">+ Cliente nuevo</option>`+
-      db.clients.concat(isPadrinoMode()?offPendingClients():[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(c=>{
-        const r=c.route==='monday'?'Lunes':c.route==='tuesday'?'Martes':'Sin ruta';
-        return `<option value="${htmlSafe(c.id)}">${htmlSafe(c.name)} · ${r}${String(c.id).startsWith("offline:")?" (local)":""}</option>`;
-      }).join('');
-    if(current && [...saleClientSelect.options].some(o=>o.value===current)) saleClientSelect.value=current;
-    else if(localMatch) saleClientSelect.value=String(localMatch.id);
-    else saleClientSelect.value='__new__';
-    toggleNewClientInput();
-  }
+  renderSaleClientPicker();
 
   if(typeof clientsBody!=='undefined'){
     clientsBody.innerHTML=db.clients.slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(c=>{
@@ -3181,8 +3370,11 @@ function toggleNewClientInput(){
   const isNew=saleClientSelect.value==='__new__';
   saleNewClient.style.display=isNew?'block':'none';
   if(typeof saleNewClientRouteWrap!=='undefined') saleNewClientRouteWrap.classList.toggle('show',isNew);
-  if(!isNew && typeof saleNewClientRoute!=='undefined') saleNewClientRoute.value='';
-  if(isNew && memoById('sales')&&memoById('sales').classList.contains('active')) saleNewClient.focus();
+  if(typeof saleNewClientRoute!=='undefined'){
+    saleNewClientRoute.disabled=isPadrinoMode();
+    if(isNew&&isPadrinoMode())saleNewClientRoute.value=activeSaleRoute();
+    else if(!isNew)saleNewClientRoute.value='';
+  }
   renderSelectedClientHistory();
   renderAutoTotals();
 }
@@ -3580,8 +3772,14 @@ function calcSaleTotal(){
 function clearSaleForm(){
   // Retoma hoy después de cruzar medianoche; conserva una fecha histórica elegida a mano.
   if(saleDate.dataset.manual!=='true'){saleDate.value=localToday();saleDate.dataset.manual='';}
-  if(typeof saleClientSelect!=='undefined') saleClientSelect.value='__new__';
-  if(typeof saleNewClient!=='undefined'){saleNewClient.value='';saleNewClient.style.display='block';}
+  if(isPadrinoMode()){
+    const route=memoById('padrinoRouteSelect');
+    if(route.dataset.manual!=='true'){route.dataset.initialized='';setPadrinoDefaultRoute();}
+    resetRouteClientSelection();renderSaleClientPicker();
+  }else{
+    if(typeof saleClientSelect!=='undefined') saleClientSelect.value='__new__';
+    if(typeof saleNewClient!=='undefined'){saleNewClient.value='';saleNewClient.style.display='block';}
+  }
   saleNote.value='';
   salePaymentStatus.value='paid';
   salePaidAmount.value='';
@@ -3590,7 +3788,6 @@ function clearSaleForm(){
   if(typeof paymentOnlyHint!=='undefined') paymentOnlyHint.style.display='none';
   saleRows.innerHTML='';
   addSaleRow('',1,'');
-  if(typeof saleNewClient!=='undefined') saleNewClient.focus();
   toggleNewClientInput();
   toggleSalePaymentFields();
 }
@@ -3766,6 +3963,7 @@ function receiptMessage(t){
   const lines=['*JoYa*','Lácteos y carnes frías',t.type==='legacy'?'*Comprobante de venta*':t.items.length?'*Comprobante de venta*':'*Comprobante de abono*',
     'Cliente: '+t.clientName,'Fecha: '+safeLongDate(t.date)];
   if(t.saleId)lines.push('Venta #'+t.saleId);
+  if(t.corrected)lines.push('Comprobante corregido');
   if(t.items.length){
     lines.push('','*Mercancía entregada*');
     t.items.forEach(i=>lines.push('• '+i.product+' — '+quantityText(i.qty,i.unit)+' × '+money(i.price)+' = '+money(i.subtotal)));
@@ -3790,7 +3988,7 @@ function receiptMessage(t){
   return lines.join('\n');
 }
 function joyaTicketTitle(t){
-  return t.type==='legacy'||t.items.length?'Comprobante de venta':'Comprobante de abono';
+  return t.corrected?'Comprobante corregido':t.type==='legacy'||t.items.length?'Comprobante de venta':'Comprobante de abono';
 }
 function joyaTicketFilename(t){
   const saleDate=safeDateOnly(t.date);
@@ -3892,7 +4090,7 @@ function renderLastTicket(){
   memoById('lastTicketClient').textContent='Último movimiento guardado · '+lastVisitTicket.clientName;
   memoById('lastTicketBalance').textContent='Saldo después del movimiento: '+money(lastVisitTicket.balance);
 }
-function openLastVisitTicket(){if(lastVisitTicket)openSaleTicket(lastVisitTicket);}
+function openLastVisitTicket(){if(!lastVisitTicket)return;if(lastVisitTicket.saleId!=null&&navigator.onLine!==false)return openRecordedSaleTicket(lastVisitTicket.saleId);openSaleTicket(lastVisitTicket);}
 function openSaleTicket(ticket){
   activeSaleTicket=ticket;
   const client=(db.clients||[]).find(c=>String(c.id)===String(ticket.clientId));
@@ -3954,14 +4152,14 @@ function legacySaleTicket(s,client){
   const history=client?getClientHistory(client.id):null;
   const applied=(db.payments||[]).filter(p=>p.saleId!=null&&String(p.saleId)===String(s.id)).reduce((sum,p)=>sum+Math.round(Number(p.amount||0)*100),0);
   const initiallyPaid=Math.max(0,Math.round(Number(s.paidAmount||0)*100)-applied)/100;
-  return {type:'legacy',clientId:client?client.id:s.clientId,clientName:client?client.name:s.client||'Cliente',saleId:s.id,
+  return {type:'legacy',corrected:!!Number(s.revision),clientId:client?client.id:s.clientId,clientName:client?client.name:s.client||'Cliente',saleId:s.id,
     date:s.date,phone:client?client.phone||'':'',items:(s.items||[]).map(ticketLine),
     saleTotal:Number(s.amount||0),received:initiallyPaid,salePending:Number(s.pendingAmount||0),currentBalance:history?history.balance:null};
 }
 async function openRecordedSaleTicket(id,button){
   const s=actualSales().find(v=>String(v.id)===String(id));
-  if(!s)return alert('La venta ya no está disponible. Actualiza la lista.');
-  if(lastVisitTicket&&String(lastVisitTicket.saleId)===String(id)){openSaleTicket(lastVisitTicket);return;}
+  if(!s){if(lastVisitTicket&&String(lastVisitTicket.saleId)===String(id)&&offState.overrides.length){openSaleTicket(lastVisitTicket);return;}return alert('La venta ya no está disponible. Actualiza la lista.');}
+  if(navigator.onLine===false&&lastVisitTicket&&String(lastVisitTicket.saleId)===String(id)&&!Number(s.revision)){openSaleTicket(lastVisitTicket);return;}
   const originalLabel=button?button.textContent:'';
   if(button){button.disabled=true;button.textContent='Cargando comprobante…';}
   try{
@@ -3969,6 +4167,7 @@ async function openRecordedSaleTicket(id,button){
     const name=String(s.client||'').trim().toLowerCase();
     const matches=(db.clients||[]).filter(c=>s.clientId!=null?String(c.id)===String(s.clientId):!!name&&String(c.name||'').trim().toLowerCase()===name);
     const client=matches.length===1?matches[0]:null;
+    if(reply.corrected&&Number(s.revision||0)!==Number(reply.revision)){alert('La venta fue corregida. Actualiza la página para enviar el comprobante vigente.');return;}
     const receipt=reply.receipt;
     const ticket=receipt?confirmedVisitTicket(receipt,{clientName:client?client.name:s.client,date:receipt.date||s.date,phone:client?client.phone||'':'',items:s.items||[]}):legacySaleTicket(s,client);
     openSaleTicket(ticket);
@@ -3999,9 +4198,10 @@ async function saveAutomaticVisit(clientData,openWhatsAppAfterSave){
     if(!id)return;
     await offMutate(s=>{
       if(!s.snapshot)throw Error('Falta preparar la memoria con internet.');
-      const q={id,payload,details,total,status:'pending',createdAt:new Date().toISOString()};
+      const q={id,payload,details,total,status:'pending',attempted:false,createdAt:new Date().toISOString()};
       if(offEditing){
-        const i=s.queue.findIndex(x=>x.id===offEditing&&x.status==='review');
+        if(s.lease&&s.lease.owner!==offTab&&s.lease.until>Date.now())throw Error('Otra pestaña está sincronizando.');
+        const i=s.queue.findIndex(x=>x.id===offEditing&&offCanCorrect(x));
         if(i<0)throw Error('El movimiento ya cambió. Revisa pendientes.');
         q.revisions=[...(s.queue[i].revisions||[]),{id:s.queue[i].id,payload:s.queue[i].payload,error:s.queue[i].error}];
         s.queue.splice(i,1,q);
@@ -4027,15 +4227,23 @@ async function saveSale(openWhatsAppAfterSave){
   let newClientName='';
 
   let newClientRoute='';
+  if(!saleClientSelect.value||saleClientSelect.value==='__none__')return alert('Selecciona un cliente de la ruta o elige Cliente nuevo.');
   if(saleClientSelect.value==='__new__'){
     newClientName=saleNewClient.value.trim();
     if(!newClientName)return alert('Escribe el nombre del cliente nuevo.');
-    newClientRoute=saleNewClientRoute.value;
+    newClientRoute=isPadrinoMode()?activeSaleRoute():saleNewClientRoute.value;
     if(!newClientRoute)return alert('Selecciona la ruta del cliente: Lunes o Martes.');
+    if(isPadrinoMode()){
+      const existing=allSaleClients().find(c=>offName(c.name)===offName(newClientName));
+      if(existing){
+        const where=existing.route==='monday'?'lunes':existing.route==='tuesday'?'martes':'sin ruta asignada';
+        return alert('Ya existe un cliente con ese nombre ('+where+'). Selecciona el cliente registrado o usa un nombre distinto para un cliente nuevo.');
+      }
+    }
     client=newClientName;
   }else{
-    const clientObj=db.clients.concat(isPadrinoMode()?offPendingClients():[]).find(c=>String(c.id)===String(saleClientSelect.value));
-    if(!clientObj)return alert('Selecciona un cliente.');
+    const clientObj=routeSaleClients().find(c=>String(c.id)===String(saleClientSelect.value));
+    if(!clientObj)return alert('Selecciona un cliente de la ruta activa.');
     client=clientObj.name;
     if(String(clientObj.id).startsWith('offline:')){newClientName=client;newClientRoute=clientObj.route;}
     else clientId=clientObj.id;
@@ -4116,6 +4324,131 @@ async function saveSale(openWhatsAppAfterSave){
 }
 function isOpeningBalance(s){return memoProp(s,'openingBalance')===true;}
 function actualSales(){return (db.sales||[]).filter(s=>!isOpeningBalance(s));}
+let saleCorrectionDraft=null,saleCorrectionBusy=false;
+function saleCorrectionSnapshot(s){
+  return {sale:{id:Number(s.id),clientId:s.clientId==null?null:Number(s.clientId),date:s.date,total:Number(s.amount),paid:Number(s.paidAmount),pending:Number(s.pendingAmount),note:s.note||''},
+    items:(s.items||[]).map(i=>({id:Number(i.id),productId:i.productId==null?null:Number(i.productId),product:i.product,qty:Number(i.qty),price:Number(i.price),unit:unitOf(i.unit)})).sort((a,b)=>a.id-b.id),
+    payments:db.payments.filter(p=>String(p.saleId)===String(s.id)).map(p=>({id:Number(p.id),date:p.date,amount:Number(p.amount)})).sort((a,b)=>a.id-b.id)};
+}
+function openSaleCorrection(id,operation){
+  if(saleCorrectionBusy||offBusy||offEditing||offState.queue.length||navigator.onLine===false||offCached)return alert('Para corregir una venta confirmada, conéctate y espera a sincronizar los movimientos pendientes.');
+  const s=actualSales().find(x=>String(x.id)===String(id));
+  if(!s)return alert('Ya no existe esta venta. Actualiza la página.');
+  const snapshot=saleCorrectionSnapshot(s);
+  const proof=s.date===localToday()&&offState.receipts.find(r=>String(r.result.saleId)===String(id));
+  const linked=snapshot.payments.reduce((n,p)=>n+Math.round(p.amount*100),0)/100;
+  if(operation==='delete'&&snapshot.payments.length)return alert('Esta venta tiene abonos vinculados. Revisa los abonos en Cobranza o Cierre del día antes de eliminarla. No se modificó nada.');
+  saleCorrectionDraft={id,operation,snapshot,proof:proof?proof.id:null,requestId:uuidForVisit(),linked,pendingPayload:null};
+  const edit=operation==='edit';
+  memoById('saleCorrectionTitle').textContent=edit?'Editar pedido':'Eliminar pedido';
+  memoById('saleCorrectionSummary').textContent=s.client+' · '+safeLongDate(s.date)+' · '+money(s.amount);
+  memoById('saleCorrectionEdit').hidden=!edit;
+  memoById('saleCorrectionDelete').hidden=edit;
+  memoById('saleCorrectionRows').innerHTML='';
+  if(edit){snapshot.items.forEach(i=>addCorrectionRow(i));if(!snapshot.items.length)addCorrectionRow();}
+  memoById('saleCorrectionPaid').value=Math.max(0,Math.round((s.paidAmount-linked)*100)/100).toFixed(2);
+  memoById('saleCorrectionLinked').textContent=money(linked);
+  memoById('saleCorrectionNote').value=s.note||'';
+  memoById('saleCorrectionKey').value='';
+  memoById('saleCorrectionKeyBox').hidden=!!proof;
+  memoById('saleCorrectionError').textContent='';
+  memoById('saleCorrectionConfirm').textContent=edit?'Guardar cambios':'Eliminar pedido';
+  memoById('saleCorrectionConfirm').className=edit?'btn':'btn danger';
+  setCorrectionFrozen(false);calcCorrectionTotal();
+  memoById('saleCorrectionDialog').showModal();
+}
+function addCorrectionRow(i=null){
+  const row=document.createElement('div');row.className='sale-correction-row';
+  const old=i?'<option value="old:'+i.id+'" selected>'+htmlSafe(i.product)+' · '+unitOf(i.unit)+'</option>':'<option value="" selected>Selecciona producto</option>';
+  const opts=db.products.slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(p=>'<option value="product:'+Number(p.id)+'">'+htmlSafe(p.code+' · '+p.name+' · '+unitOf(p.unit))+'</option>').join('');
+  row.innerHTML='<label>Producto<select class="cor-product">'+old+opts+'</select></label><div class="cor-fields"><label>Cantidad <span class="cor-unit">'+(i?unitOf(i.unit):'KG')+'</span><input class="cor-qty" type="number" min="0.001" step="0.001" inputmode="decimal" value="'+(i?i.qty:1)+'"></label><label>Precio<input class="cor-price" type="number" min="0" step="0.01" inputmode="decimal" value="'+(i?i.price:'')+'"></label><button type="button" class="btn light cor-remove" title="Quitar producto" aria-label="Quitar producto">Quitar</button></div>';
+  const select=row.querySelector('.cor-product'),qty=row.querySelector('.cor-qty'),price=row.querySelector('.cor-price'),unit=row.querySelector('.cor-unit');
+  function updateUnit(reset){
+    const [kind,id]=select.value.split(':');
+    const item=kind==='old'?saleCorrectionDraft.snapshot.items.find(x=>String(x.id)===id):db.products.find(x=>String(x.id)===id);
+    unit.textContent=item?unitOf(item.unit):'KG';qty.step=unit.textContent==='PZA'?'1':'0.001';qty.min=unit.textContent==='PZA'?'1':'0.001';
+    if(reset&&item)price.value=item.price;
+    calcCorrectionTotal();
+  }
+  select.addEventListener('change',()=>updateUnit(true));qty.addEventListener('input',calcCorrectionTotal);price.addEventListener('input',calcCorrectionTotal);
+  row.querySelector('.cor-remove').addEventListener('click',()=>{row.remove();calcCorrectionTotal();});
+  memoById('saleCorrectionRows').appendChild(row);updateUnit(false);
+}
+function calcCorrectionTotal(){
+  if(!saleCorrectionDraft)return;
+  let cents=0;
+  memoById('saleCorrectionRows').querySelectorAll('.sale-correction-row').forEach(r=>{
+    const q=Number(r.querySelector('.cor-qty').value),p=Number(r.querySelector('.cor-price').value);
+    if(Number.isFinite(q)&&Number.isFinite(p)&&q>0&&p>=0)cents+=visitLineCents(q,p);
+  });
+  const paid=Number(memoById('saleCorrectionPaid').value)||0;
+  memoById('saleCorrectionTotal').textContent=money(cents/100);
+  memoById('saleCorrectionPending').textContent=money(Math.max(0,cents/100-paid-saleCorrectionDraft.linked));
+}
+function setCorrectionFrozen(frozen){
+  ['saleCorrectionRows','saleCorrectionEdit'].forEach(id=>memoById(id).querySelectorAll('input,select,button,textarea').forEach(el=>el.disabled=frozen));
+}
+function collectCorrection(){
+  const d=saleCorrectionDraft;
+  if(d.operation==='delete')return {items:[],directPaid:0,note:''};
+  const items=[...memoById('saleCorrectionRows').querySelectorAll('.sale-correction-row')].map(r=>{
+    const [kind,id]=r.querySelector('.cor-product').value.split(':');
+    const qty=Number(r.querySelector('.cor-qty').value),raw=r.querySelector('.cor-price').value,price=Number(raw);
+    if(!id||!Number.isFinite(qty)||qty<=0||Math.abs(qty*1000-Math.round(qty*1000))>0.0001||raw===''||!Number.isFinite(price)||price<0||Math.abs(price*100-Math.round(price*100))>0.0001||r.querySelector('.cor-unit').textContent==='PZA'&&!Number.isInteger(qty))throw Error('Revisa el producto, cantidad y precio de cada partida.');
+    return {itemId:kind==='old'?Number(id):null,productId:kind==='product'?Number(id):null,qty,price};
+  });
+  if(!items.length)throw Error('Agrega al menos un producto o utiliza Eliminar pedido.');
+  const raw=memoById('saleCorrectionPaid').value,directPaid=Number(raw);
+  if(raw===''||!Number.isFinite(directPaid)||directPaid<0||Math.abs(directPaid*100-Math.round(directPaid*100))>0.0001)throw Error('Escribe el pago aplicado a esta venta, incluso si es 0.');
+  if(Math.round(directPaid*100)+Math.round(d.linked*100)>items.reduce((n,i)=>n+visitLineCents(i.qty,i.price),0))throw Error('El pago y los abonos vinculados superan el nuevo total.');
+  return {items,directPaid,note:memoById('saleCorrectionNote').value.trim()};
+}
+async function submitSaleCorrection(){
+  const d=saleCorrectionDraft;if(!d||saleCorrectionBusy)return;
+  const error=memoById('saleCorrectionError'),button=memoById('saleCorrectionConfirm');
+  error.textContent='';
+  if(navigator.onLine===false||offBusy||offState.queue.length){error.textContent='Conéctate y sincroniza los pendientes antes de continuar.';return;}
+  const key=memoById('saleCorrectionKey').value;
+  if(!d.proof&&!key){error.textContent='Escribe la clave de administrador.';return;}
+  if(!d.pendingPayload){
+    try{
+      const details=collectCorrection();
+      if(d.operation==='delete'&&!confirm('¿Eliminar definitivamente esta venta de los totales, inventario y cobranza? Los abonos de otras ventas se conservan.'))return;
+      d.pendingPayload={operation:d.operation,saleId:d.id,snapshot:d.snapshot,requestId:d.requestId,visitProof:d.proof,...details};
+    }catch(e){error.textContent=e.message;return;}
+  }
+  saleCorrectionBusy=true;button.disabled=true;setCorrectionFrozen(true);
+  let confirmed=false;
+  try{
+    const controller=typeof AbortController==='function'?new AbortController():null;
+    const timer=setTimeout(()=>{if(controller)controller.abort();},18000);
+    let reply;
+    try{
+      const res=await fetch('/api/data',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'correctSale',...d.pendingPayload,adminKey:key}),signal:controller?controller.signal:undefined});
+      reply=await res.json();
+      if(!res.ok||reply.ok!==true){const e=Error(reply.error||'Sin confirmación del servidor.');e.rejected=reply.rejected===true;throw e;}
+    }finally{clearTimeout(timer);}
+    if(reply.ok!==true)throw Error('Sin confirmación del servidor.');
+    confirmed=true;
+    if(lastVisitTicket&&String(lastVisitTicket.saleId)===String(d.id)){lastVisitTicket=null;renderLastTicket();}
+    if(offReady)try{await offMutate(s=>{s.receipts.forEach(r=>{if(String(r.result.saleId)===String(d.id)){r.ticket=null;r.corrected=true;r.deleted=reply.deleted===true;}});});}catch(e){console.warn(e);}
+    // No se presenta el saldo anterior como actualizado si falla la recarga.
+    await loadData();
+    offRender();toast(reply.deleted?'Pedido eliminado':'Pedido actualizado');
+    memoById('saleCorrectionDialog').close();
+  }catch(e){
+    if(confirmed){offCached=true;memoById('saleCorrectionDialog').close();alert('La corrección quedó guardada en Neon. Recarga la página para ver los datos actualizados. No la repitas.');}
+    else if(e.rejected){d.pendingPayload=null;d.requestId=uuidForVisit();setCorrectionFrozen(false);memoById('saleCorrectionKeyBox').hidden=false;error.textContent=e.message;}
+    else{error.textContent='No se recibió confirmación. Pulsa Reintentar para verificar sin duplicar cambios. '+e.message;button.textContent='Reintentar';}
+  }finally{saleCorrectionBusy=false;button.disabled=false;if(!d.pendingPayload)button.textContent=d.operation==='edit'?'Guardar cambios':'Eliminar pedido';}
+}
+function closeSaleCorrection(){
+  if(saleCorrectionBusy)return;
+  if(saleCorrectionDraft&&saleCorrectionDraft.pendingPayload&&!confirm('No se ha confirmado el resultado. Al cerrar, actualiza la página antes de volver a modificar la venta. ¿Cerrar?'))return;
+  memoById('saleCorrectionDialog').close();
+}
+
 function renderSales(){
   renderSaleProductOptions();
   if(!saleDate.value)saleDate.value=localToday();
@@ -4144,7 +4477,7 @@ function renderSales(){
         ${items}
       </div>
       ${s.note?`<div class="sale-note">Nota: ${htmlSafe(s.note)}</div>`:''}
-      <div class="sale-ticket-actions"><button class="ticket-whatsapp-btn" type="button" onclick="openRecordedSaleTicket(${Number(s.id)},this)">Enviar comprobante por WhatsApp</button></div>
+      <div class="sale-ticket-actions"><button class="ticket-whatsapp-btn" type="button" onclick="openRecordedSaleTicket(${Number(s.id)},this)">Enviar comprobante por WhatsApp</button>${isPadrinoMode()?`<button class="btn light" type="button" onclick="openSaleCorrection(${Number(s.id)},'edit')">Editar pedido</button><button class="btn sale-correction-delete" type="button" onclick="openSaleCorrection(${Number(s.id)},'delete')">Eliminar pedido</button>`:''}</div>
     </div>`;
   }).join('')||'<div style="color:var(--muted);padding:12px 0">No hay ventas registradas para esta fecha.</div>';
 
@@ -5614,7 +5947,7 @@ function offUseCache(){
   return true;
 }
 function offRestoreTicket(){
-  const found=offState.receipts.slice().reverse().find(r=>r.ticket);
+  const found=offState.receipts.slice().reverse().find(r=>r.ticket&&offReceiptCanTicket(r));
   if(found&&!lastVisitTicket)lastVisitTicket=found.ticket;
 }
 function offMatch(entry,id,name){
@@ -5638,6 +5971,7 @@ function offPendingClients(){
 function offSelected(){
   const id=saleClientSelect.value;
   if(id==='__new__'){
+    if(isPadrinoMode())return {id:null,name:''};
     const name=saleNewClient.value.trim(),matches=db.clients.filter(c=>offName(c.name)===offName(name));
     return {id:matches.length===1?matches[0].id:null,name};
   }
@@ -5655,13 +5989,15 @@ function offBalance(id,name){
   }
   return Math.max(0,cents)/100;
 }
+function offCanCorrect(q){return q.status==='review'||q.attempted===false;}
 function offEntryHTML(q){
   return '<div class="off-entry"><strong>'+htmlSafe(q.details.clientName)+' · '+htmlSafe(q.details.date)+'</strong><small>'+htmlSafe(q.details.items.map(i=>i.product+' '+quantityText(i.qty,i.unit)).join(' · ')||'Solo abono')+'</small><div>Mercancía: '+money(q.total)+' · Recibido: '+money(q.payload.received)+'</div>'+
-    (q.status==='review'?'<small class="off-review">Revisar: '+htmlSafe(q.error)+'</small><button type="button" class="btn light" onclick="offEdit(\''+q.id+'\')">Corregir</button>':'<small>Guardado en tablet · pendiente de confirmar</small>')+'</div>';
+    (q.status==='review'?'<small class="off-review">Revisar: '+htmlSafe(q.error)+'</small>':'<small>Guardado en tablet · pendiente de confirmar</small>')+
+    (offCanCorrect(q)?'<div class="sale-ticket-actions"><button type="button" class="btn light" onclick="offEdit(\''+q.id+'\')">Editar pedido</button><button type="button" class="btn sale-correction-delete" onclick="offDeleteLocal(\''+q.id+'\')">Eliminar pedido</button></div>':'<small>Espera confirmación de Neon antes de corregir.</small>')+'</div>';
 }
 function offSelectedHistory(who){
   if(!isPadrinoMode())return '';
-  who=who||offSelected();const rows=offState.queue.filter(q=>offMatch(q,who.id,who.name));
+  who=who||offSelected();if(!who.name)return '';const rows=offState.queue.filter(q=>offMatch(q,who.id,who.name));
   if(!rows.length&&!offCached&&!offState.overrides.length)return '';
   return '<div class="off-history"><strong>Saldo estimado: '+money(offBalance(who.id,who.name))+'</strong><small>Incluye movimientos locales; se confirma al sincronizar.</small>'+rows.map(offEntryHTML).join('')+'</div>';
 }
@@ -5673,29 +6009,56 @@ function offRender(){
   memoById('offSalesCount').textContent=n+' pendiente'+(n===1?'':'s');
   memoById('offSalesHint').textContent=offError||(!ready?'Conéctate y abre Vista Padrino antes de salir.':!offShell?'Memoria de ventas lista. Espera a que se prepare la página offline.':n?'Los movimientos se conservan aunque cierres la página. No borres los datos del navegador.':'Listo para trabajar sin señal. No borres los datos del navegador.');
   memoById('offSalesList').innerHTML=offState.queue.map(offEntryHTML).join('')||'<small>Sin movimientos pendientes.</small>';
-  memoById('offReceiptList').innerHTML=offState.receipts.slice(-30).reverse().map(r=>'<div class="off-entry"><strong>'+htmlSafe(r.details.clientName)+' · '+htmlSafe(r.details.date)+'</strong><small>Confirmado · Recibido: '+money(r.result.received)+'</small>'+(r.ticket?'<button type="button" class="btn light" onclick="offOpenTicket(\''+r.id+'\')">Ver / enviar ticket</button>':'<small>Consulta el comprobante en el historial de ventas.</small>')+'</div>').join('')||'<small>Aún no hay movimientos confirmados en esta tablet.</small>';
+  memoById('offReceiptList').innerHTML=offState.receipts.slice(-30).reverse().map(r=>{
+    const sale=r.result.saleId==null?null:db.sales.find(x=>String(x.id)===String(r.result.saleId));
+    const corrected=r.corrected||sale&&Number(sale.revision)>0;
+    const removed=r.deleted||r.result.saleId!=null&&!sale&&!offState.overrides.length&&!offCached;
+    const status=removed?'Venta eliminada':corrected?'Venta corregida':('Confirmado · Recibido: '+money(r.result.received));
+    return '<div class="off-entry"><strong>'+htmlSafe(r.details.clientName)+' · '+htmlSafe(r.details.date)+'</strong><small>'+status+'</small>'+
+      (!removed&&(offReceiptCanTicket(r)||sale)?'<button type="button" class="btn light" onclick="offOpenTicket(\''+r.id+'\')">Ver / enviar ticket</button>':'')+'</div>';
+  }).join('')||'<small>Aún no hay movimientos confirmados en esta tablet.</small>';
   memoById('offSyncButton').disabled=offBusy||navigator.onLine===false||!!offEditing;
   memoById('offEditNotice').hidden=!offEditing;
   if(isPadrinoMode()){renderSelectedClientHistory();renderAutoTotals();renderPadrinoRoute();}
 }
-function offOpenTicket(id){const r=offState.receipts.find(x=>x.id===id);if(r&&r.ticket)openSaleTicket(r.ticket);}
+function offReceiptCanTicket(r){return !r.corrected&&r.ticket&&(r.ticket.saleId==null||db.sales.some(s=>String(s.id)===String(r.ticket.saleId)&&!Number(s.revision))||(!db.sales.some(s=>String(s.id)===String(r.ticket.saleId))&&offState.overrides.some(v=>String(v.clientId)===String(r.result.clientId))));}
+function offOpenTicket(id){const r=offState.receipts.find(x=>x.id===id);if(!r)return;if(r.result.saleId!=null&&navigator.onLine!==false&&db.sales.some(s=>String(s.id)===String(r.result.saleId)))return openRecordedSaleTicket(r.result.saleId);if(offReceiptCanTicket(r))openSaleTicket(r.ticket);else alert('Consulta el comprobante actualizado con internet.');}
 function offExport(){
   const file=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),queue:offState.queue},null,2)],{type:'application/json'});
   const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download='JoYa-pendientes-'+localToday()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function offEdit(id){
   if(offBusy)return alert('Espera a que termine la sincronización.');
-  const q=offState.queue.find(v=>v.id===id&&v.status==='review');if(!q)return;
-  if(!confirm('¿Cargar este movimiento para corregirlo? Sustituirá solo el registro rechazado al guardar.'))return;
+  const q=offState.queue.find(v=>v.id===id&&offCanCorrect(v));if(!q)return alert('Primero confirma el movimiento en Neon.');
+  if(!confirm('¿Cargar este movimiento para corregirlo? Sustituirá solo este movimiento local al guardar.'))return;
   offEditing=id;const p=q.payload;
   saleDate.value=p.date;saleDate.dataset.manual='correction';
-  renderClients();
-  const value=p.clientId!=null?String(p.clientId):'__new__';
-  saleClientSelect.value=[...saleClientSelect.options].some(o=>o.value===value)?value:'__new__';
-  toggleNewClientInput();
-  if(saleClientSelect.value==='__new__'){saleNewClient.value=p.newClientName||p.client||'';saleNewClientRoute.value=p.newClientRoute||'';}
+  const original=allSaleClients().find(c=>p.clientId!=null?String(c.id)===String(p.clientId):offName(c.name)===offName(p.client||p.newClientName));
+  const route=original&&original.route||p.newClientRoute;
+  if(['monday','tuesday'].includes(route)){
+    const r=memoById('padrinoRouteSelect');r.value=route;r.dataset.previousRoute=route;r.dataset.manual='true';
+  }
+  resetRouteClientSelection();renderSaleClientPicker();
+  if(original&&routeSaleClients().some(c=>String(c.id)===String(original.id)))selectRouteClient(String(original.id));
+  else if(p.clientId==null){
+    saleClientSelect.value='__new__';saleClientSelect.dataset.newClientChosen='true';saleNewClient.value=p.newClientName||p.client||'';toggleNewClientInput();updateRouteClientHint();
+  }else alert('El cliente original no está disponible. Revisa el movimiento y selecciona el cliente correcto antes de guardar.');
   saleRows.innerHTML='';p.items.forEach(i=>addSaleRow(i.product,i.qty,i.price));if(!p.items.length)addSaleRow();
-  salePaidAmount.value=p.received;saleNote.value=p.note||'';calcSaleTotal();offRender();saleClientSelect.scrollIntoView({block:'center'});
+  salePaidAmount.value=p.received;saleNote.value=p.note||'';calcSaleTotal();offRender();memoById('routeClientPicker').scrollIntoView({block:'center'});
+}
+async function offDeleteLocal(id){
+  if(offBusy||automaticVisitSaving)return alert('Espera a que termine la operación.');
+  if(!confirm('¿Eliminar este movimiento local? No se enviará a Neon.'))return;
+  try{
+    await offMutate(s=>{
+      if(s.lease&&s.lease.owner!==offTab&&s.lease.until>Date.now())throw Error('Otra pestaña está sincronizando.');
+      const i=s.queue.findIndex(q=>q.id===id&&offCanCorrect(q));if(i<0)throw Error('El movimiento ya está siendo confirmado. Espera a sincronizar.');
+      s.localCorrections=s.localCorrections||[];s.localCorrections.push({...s.queue[i],deletedAt:new Date().toISOString()});s.localCorrections=s.localCorrections.slice(-150);s.queue.splice(i,1);
+    });
+    if(offEditing===id){offEditing=null;clearSaleForm();}
+    renderClients();offRender();toast('Movimiento local eliminado');
+    if(!offState.queue.length&&navigator.onLine!==false)offSync();
+  }catch(e){alert(e.message);}
 }
 function offCancelEdit(){offEditing=null;clearSaleForm();offRender();}
 async function offPost(q){
@@ -5711,7 +6074,7 @@ async function offPost(q){
   }finally{clearTimeout(timer);}
 }
 async function offSync(openId){
-  if(!offReady||offBusy||offEditing||navigator.onLine===false)return;
+  if(!offReady||offBusy||offEditing||saleCorrectionBusy||navigator.onLine===false)return;
   if(!isPadrinoMode()&&pendingAppMode!=='padrino')return;
   offBusy=true;offError='';offRender();
   let acquired=false,confirmed=null;
@@ -5725,7 +6088,7 @@ async function offSync(openId){
       const q=offState.queue[0];
       if(q.status==='review')break;
       if(navigator.onLine===false)break;
-      await offMutate(s=>{if(s.lease.owner!==offTab)throw Error('Otra pestaña está sincronizando.');s.lease.until=Date.now()+90000;});
+      await offMutate(s=>{if(!s.lease||s.lease.owner!==offTab||!s.queue[0]||s.queue[0].id!==q.id)throw Error('Los pendientes cambiaron en otra pestaña.');s.queue[0].attempted=true;s.lease.until=Date.now()+90000;});
       let result;
       try{result=await offPost(q);}
       catch(e){
@@ -5778,11 +6141,10 @@ function refreshJoyaDay(){
   const current=localToday(),previous=joyaDisplayedDay;
   if(current===previous)return;
   joyaDisplayedDay=current;
+  const saleHasDraft=routeSaleHasDraft();
   const route=memoById('padrinoRouteSelect');
-  if(route&&route.dataset.manual!=='true'){route.dataset.initialized='';setPadrinoDefaultRoute();}
+  if(route&&route.dataset.manual!=='true'&&!saleHasDraft){route.dataset.initialized='';setPadrinoDefaultRoute();if(isPadrinoMode())renderSaleClientPicker();}
   const oldMonth=previous.slice(0,7),newMonth=current.slice(0,7);
-  const saleHasDraft=automaticVisitSaving||offEditing||salePaidAmount.value!==''||saleNote.value.trim()||
-    saleNewClient.value.trim()||saleClientSelect.value!=='__new__'||[...saleRows.querySelectorAll('.sale-row-product')].some(el=>el.value.trim());
   const orderHasDraft=orderNotes.value.trim()||[...orderRows.querySelectorAll('.row-qty')].some(el=>Number(el.value)>0);
   if(saleDate.dataset.manual!=='true'&&saleDate.dataset.manual!=='correction'&&!saleHasDraft&&saleDate.value===previous)saleDate.value=current;
   if(!orderHasDraft&&orderDate.value===previous)orderDate.value=current;
