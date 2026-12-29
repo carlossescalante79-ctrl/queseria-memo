@@ -1588,6 +1588,111 @@ body.padrino-mode #saleClientSelect{display:none!important}
 .route-client-hint{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.4}
 .route-client-empty{padding:14px;font-size:14px;color:var(--muted);line-height:1.4}
 body.padrino-mode #saleNewClientRoute{color:var(--green);font-weight:700;cursor:pointer}
+
+/* JoYa | acceso y directorio táctil. Las reglas se aplican después de los
+   estilos antiguos para que no reaparezca el diseño horizontal anterior. */
+.role-gate{
+  display:flex;align-items:flex-start;justify-content:center;
+  top:0;right:0;bottom:0;left:0;
+  padding:12px;overflow-x:hidden;overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+}
+.role-gate-card{
+  flex:0 1 660px;width:100%;max-width:660px;min-width:0;
+  padding:22px;margin:auto 0;border-radius:20px;
+}
+.role-gate .joya-gate-logo{width:126px;max-width:42%;height:auto;margin:0 auto 8px}
+.role-gate-card>p{font-size:16px;line-height:1.3;margin:0}
+.role-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.role-option{
+  min-height:118px;padding:14px;border-radius:14px;
+  overflow-wrap:anywhere;line-height:1.3;transform:none!important;
+}
+.role-option-icon{font-size:25px;margin-bottom:6px}
+.role-option strong{font-size:17px;line-height:1.25}
+.role-option small{font-size:13px;line-height:1.35;margin-top:5px}
+.role-status{font-size:13px;line-height:1.35;min-height:0;margin-top:12px;overflow-wrap:anywhere}
+.role-retry{margin-top:8px}
+@media(max-width:520px){
+  .role-gate-card{padding:16px}
+  .role-options{grid-template-columns:minmax(0,1fr);gap:9px}
+  .role-option{min-height:0;padding:11px 12px;display:grid;grid-template-columns:32px minmax(0,1fr);column-gap:10px;align-items:center}
+  .role-option-icon{grid-row:1/3;margin:0;text-align:center}
+  .role-option strong,.role-option small{grid-column:2}
+  .role-option small{margin-top:3px}
+}
+@media(max-height:540px){
+  .role-gate{padding:8px}
+  .role-gate-card{padding:13px}
+  .role-gate .joya-gate-logo{width:82px;margin-bottom:5px}
+  .role-options{margin-top:9px;gap:8px}
+  .role-option{min-height:0;padding:10px}
+  .role-option-icon{font-size:22px;margin-bottom:3px}
+  .role-status{margin-top:8px}
+}
+@media(max-height:375px){
+  .role-gate .joya-gate-logo{width:60px}
+  .role-gate-card{padding:10px}
+  .role-option small{display:none}
+  .role-option{min-height:58px}
+}
+
+/* El editor usa el top layer del navegador (o el fallback para tablets antiguas). */
+#editClientModal{
+  box-sizing:border-box;position:fixed;inset:0;
+  width:calc(100% - 24px);max-width:540px;
+  max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);
+  margin:auto;padding:0;overflow:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  border:1px solid var(--line);border-radius:16px;
+  background:var(--white);color:var(--text);
+}
+#editClientModal::backdrop{background:rgba(16,28,21,.62)}
+#editClientModal.memo-dialog-fallback[open]{
+  inset:auto;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);
+  margin:0;max-height:calc(100vh - 24px);
+}
+#editClientModal .client-edit-form{margin:0;padding:16px}
+#editClientModal .edit-head{align-items:center}
+#editClientModal .edit-head h2{font-size:21px;color:var(--green);line-height:1.2}
+#editClientModal .close-btn{flex:0 0 44px;min-width:44px;min-height:44px;touch-action:manipulation}
+#editClientModal .edit-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+#editClientModal .edit-grid>div{min-width:0}
+#editClientModal .client-edit-address{grid-column:1/-1}
+#editClientModal label{display:block;margin:0 0 5px;font-size:13px;font-weight:800}
+#editClientModal input,#editClientModal textarea,#editClientModal select{width:100%;min-width:0;min-height:44px;font-size:16px}
+#editClientModal textarea{resize:vertical;min-height:70px}
+#editClientModal .form-actions{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:0;padding:10px 0 0;background:var(--white)}
+#editClientModal .form-actions>button{flex:1 1 130px;width:auto;min-height:46px;touch-action:manipulation}
+#editClientModal .client-edit-error{font-size:14px;line-height:1.4;color:var(--red);overflow-wrap:anywhere;margin:8px 0}
+#editClientModal .client-edit-error:empty{display:none}
+#editClientModal .btn:disabled{opacity:.65;cursor:wait}
+@media(max-width:420px){
+  #editClientModal .client-edit-form{padding:13px}
+  #editClientModal .edit-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-height:420px){
+  #editClientModal .client-edit-form{padding:12px}
+}
+/* En tablet la lista deja de exigir desplazamiento horizontal para editar. */
+#clients .client-directory-actions{white-space:normal}
+#clients .client-directory-actions button{min-height:44px;touch-action:manipulation}
+@media(max-width:1100px){
+  #clients .client-directory,#clients .client-directory tbody{display:block;width:100%;min-width:0}
+  #clients .client-directory thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+  #clients .client-directory tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px;border:1px solid var(--line);border-radius:13px;padding:12px;margin-bottom:10px}
+  #clients .client-directory td{display:block;min-width:0!important;width:auto;padding:0;border:0;overflow-wrap:anywhere;white-space:normal}
+  #clients .client-directory td:first-child,#clients .client-directory td:last-child{grid-column:1/-1}
+  #clients .client-directory td[data-label]::before{content:attr(data-label);display:block;font-size:12px;font-weight:800;color:var(--muted);margin-bottom:4px}
+  #clients .client-directory td input,#clients .client-directory td select{max-width:100%!important;min-height:44px;font-size:16px}
+  #clients .client-directory .client-directory-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  #clients .client-directory .client-directory-actions .btn{flex:1 1 auto}
+}
+@media(max-width:460px){
+  #clients .client-directory tbody tr{grid-template-columns:minmax(0,1fr)}
+  #clients .client-directory td{grid-column:1/-1}
+}
+
 </style>
 </head>
 <body>
@@ -1926,7 +2031,7 @@ function memoRetryRole(){
           <button class="btn green" onclick="addClient()">Guardar cliente</button>
         </div>
 
-        <table class="simple-table" style="margin-top:18px">
+        <table class="simple-table client-directory" style="margin-top:18px">
           <thead><tr><th>Cliente</th><th>Teléfono</th><th>Dirección</th><th>Ruta</th><th>Acciones</th></tr></thead>
           <tbody id="clientsBody"></tbody>
         </table>
@@ -2430,18 +2535,19 @@ function memoRetryRole(){
   </div>
 </div>
 
-<div id="editClientModal" class="edit-overlay" onclick="if(event.target===this)closeEditClient()">
-  <div class="edit-modal" style="max-width:520px" onclick="event.stopPropagation()">
+<dialog id="editClientModal" aria-labelledby="editClientTitle" oncancel="event.preventDefault();closeEditClient()">
+  <form class="client-edit-form" onsubmit="event.preventDefault();saveEditedClient()">
     <div class="edit-head">
-      <div><h2>Editar perfil del cliente</h2><div style="color:var(--muted);font-size:12px;margin-top:4px">Actualiza nombre, teléfono, dirección o ruta.</div></div>
-      <button class="close-btn" type="button" onclick="closeEditClient()">×</button>
+      <div><h2 id="editClientTitle">Editar perfil del cliente</h2></div>
+      <button class="close-btn" type="button" aria-label="Cerrar edición" onclick="closeEditClient()">×</button>
     </div>
     <input id="editClientId" type="hidden">
     <div class="edit-grid">
-      <div><label>Nombre</label><input id="editClientName"></div>
-      <div><label>Teléfono</label><input id="editClientPhone"></div><div><label>Dirección</label><textarea id="editClientAddress" rows="3" placeholder="Calle, número, colonia, municipio y referencias"></textarea></div>
+      <div><label for="editClientName">Nombre</label><input id="editClientName" required autocomplete="off"></div>
+      <div><label for="editClientPhone">Teléfono</label><input id="editClientPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Número de teléfono"></div>
+      <div class="client-edit-address"><label for="editClientAddress">Dirección</label><textarea id="editClientAddress" rows="3" maxlength="1000" placeholder="Calle, número, colonia, municipio y referencias"></textarea></div>
       <div>
-        <label>Ruta</label>
+        <label for="editClientRoute">Ruta</label>
         <select id="editClientRoute">
           <option value="">Sin ruta</option>
           <option value="monday">Lunes</option>
@@ -2449,12 +2555,13 @@ function memoRetryRole(){
         </select>
       </div>
     </div>
+    <p id="editClientError" class="client-edit-error" role="alert"></p>
     <div class="form-actions">
-      <button class="btn green" type="button" onclick="saveEditedClient()">Guardar cambios</button>
-      <button class="btn light" type="button" onclick="closeEditClient()">Cancelar</button>
+      <button class="btn green" id="editClientSave" type="submit">Guardar cambios</button>
+      <button class="btn light" id="editClientCancel" type="button" onclick="closeEditClient()">Cancelar</button>
     </div>
-  </div>
-</div>
+  </form>
+</dialog>
 
 <dialog id="saleTicketDialog" class="ticket-dialog" aria-labelledby="saleTicketTitle">
   <div class="ticket-head"><h2 id="saleTicketTitle">Comprobante por WhatsApp</h2><button class="close-btn" type="button" aria-label="Cerrar comprobante" onclick="closeSaleTicket()">×</button></div>
@@ -3478,15 +3585,15 @@ function renderClients(){
     clientsBody.innerHTML=db.clients.slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(c=>{
       return `<tr>
         <td><strong>${htmlSafe(c.name)}</strong></td>
-        <td><input type="tel" value="${htmlSafe(c.phone||'')}" placeholder="Agregar teléfono" style="max-width:180px" onchange="updateClientPhone(${c.id},this.value)"></td>
-        <td style="min-width:140px;white-space:normal">${htmlSafe(c.address||'Sin dirección')}</td>
-        <td><select onchange="updateClientRoute(${c.id},this.value)">
+        <td data-label="Teléfono"><input type="tel" aria-label="Teléfono" value="${htmlSafe(c.phone||'')}" placeholder="Agregar teléfono" style="max-width:180px" onchange="updateClientPhone(${c.id},this.value)"></td>
+        <td data-label="Dirección" style="min-width:140px;white-space:normal">${htmlSafe(c.address||'Sin dirección')}</td>
+        <td data-label="Ruta"><select aria-label="Ruta" onchange="updateClientRoute(${c.id},this.value)">
           <option value="" ${!c.route?'selected':''}>Sin ruta</option>
           <option value="monday" ${c.route==='monday'?'selected':''}>Lunes</option>
           <option value="tuesday" ${c.route==='tuesday'?'selected':''}>Martes</option>
           <option value="general" ${c.route==='general'?'selected':''}>General</option>
         </select></td>
-        <td><button class="btn light" onclick="openEditClient(${c.id})">Editar perfil</button> <button class="small-delete" onclick="deleteClient(${c.id})">Eliminar</button></td>
+        <td class="client-directory-actions"><button type="button" class="btn light" onclick="openEditClient(${Number(c.id)})">Editar perfil</button> <button type="button" class="small-delete" onclick="deleteClient(${c.id})">Eliminar</button></td>
       </tr>`;
     }).join('')||`<tr><td colspan="5" style="color:var(--muted)">Todavía no hay clientes registrados.</td></tr>`;
   }
@@ -4931,29 +5038,54 @@ async function saveEditedOrder(){
   }catch(e){alert(e.message)}
 }
 
+let editClientSaving=false;
 function openEditClient(id){
-  const c=db.clients.find(x=>x.id===id);if(!c)return;
-  editClientId.value=c.id;
-  editClientName.value=c.name||'';
-  editClientPhone.value=c.phone||'';editClientAddress.value=c.address||'';
-  editClientRoute.value=c.route||'';
-  editClientModal.classList.add('show');
+  const c=(db.clients||[]).find(x=>String(x.id)===String(id));
+  if(!c){toast('Cliente no encontrado. Recarga los datos.');return;}
+  const dialog=memoById('editClientModal');
+  if(dialog.open)return;
+  adminCloseMenu(false);
+  memoById('editClientId').value=c.id;
+  memoById('editClientName').value=c.name||'';
+  memoById('editClientPhone').value=c.phone||'';
+  memoById('editClientAddress').value=c.address||'';
+  memoById('editClientRoute').value=c.route||'';
+  memoById('editClientError').textContent='';
+  dialog.showModal();
+  dialog.scrollTop=0;
+  // No abrir el teclado automáticamente: primero mostrar todos los campos.
+  dialog.querySelector('.close-btn').focus();
 }
-function closeEditClient(){editClientModal.classList.remove('show')}
+function closeEditClient(){
+  if(editClientSaving)return;
+  const dialog=memoById('editClientModal');
+  if(dialog.open)dialog.close();
+}
 async function saveEditedClient(){
-  const id=Number(editClientId.value);
-  const name=editClientName.value.trim();
-  if(!name)return alert('El nombre del cliente es obligatorio.');
+  if(editClientSaving)return;
+  const error=memoById('editClientError'),save=memoById('editClientSave'),cancel=memoById('editClientCancel');
+  const id=Number(memoById('editClientId').value);
+  const name=memoById('editClientName').value.trim();
+  if(!id||!name){error.textContent='El nombre del cliente es obligatorio.';return;}
+  const payload={id,name,phone:memoById('editClientPhone').value.trim(),address:memoById('editClientAddress').value.trim(),route:memoById('editClientRoute').value};
+  editClientSaving=true;save.disabled=true;cancel.disabled=true;save.textContent='Guardando…';error.textContent='';
   try{
-    await apiRequest('updateClientProfile',{
-      id,
-      name,
-      phone:editClientPhone.value.trim(),address:editClientAddress.value.trim(),
-      route:editClientRoute.value
-    });
-    closeEditClient();
-    await refreshData('Perfil actualizado');
-  }catch(e){alert(e.message)}
+    await apiRequest('updateClientProfile',payload);
+  }catch(e){
+    error.textContent=e.message||'No se pudo guardar. Revisa internet e inténtalo nuevamente.';
+    return;
+  }finally{
+    editClientSaving=false;save.disabled=false;cancel.disabled=false;save.textContent='Guardar cambios';
+  }
+  closeEditClient();
+  try{await refreshData('Perfil actualizado');}
+  catch(e){
+    // El servidor confirmó el cambio. No volver a enviarlo si falla la recarga.
+    const client=(db.clients||[]).find(x=>String(x.id)===String(id));
+    if(client)Object.assign(client,payload);
+    renderClients();
+    toast('Perfil guardado. Recarga para actualizar el resto de los datos.');
+  }
 }
 
 

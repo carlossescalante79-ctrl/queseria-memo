@@ -1,4 +1,4 @@
-/* JoYa shell offline. Actualización tabulador de efectivo v7; conserva datos locales. */
+/* JoYa shell offline. Actualización tablet y edición de clientes v8; conserva datos locales. */
 const CACHE='joya-shell-offline-v1';
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
