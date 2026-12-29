@@ -174,12 +174,91 @@ function validateDayCleanup(b){
   return {id,scope,date,targetId,snapshot};
 }
 
+// Conteos administrativos independientes de ventas, pedidos y créditos.
+const CASH_BILLS=[20,50,100,200,500,1000];
+function cashCountDate(value){
+  const date=String(value||'');
+  const d=new Date(date+'T12:00:00Z');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(d.getTime())||d.toISOString().slice(0,10)!==date||
+    date<'2000-01-01'||date>businessToday())throw Error('Selecciona una fecha de conteo válida, no posterior a hoy.');
+  return date;
+}
+function cashCountInput(b){
+  const date=cashCountDate(b.date);
+  const requestId=String(b.requestId||'');
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))throw Error('Identificador de conteo inválido.');
+  const revision=b.expectedRevision;
+  if(!Number.isSafeInteger(revision)||revision<0||revision>=2147483647)throw Error('Actualiza el historial y vuelve a intentar.');
+  if(!b.counts||typeof b.counts!=='object'||Array.isArray(b.counts)||Object.keys(b.counts).length!==CASH_BILLS.length)throw Error('Captura las cantidades de billetes.');
+  const counts={};
+  for(const bill of CASH_BILLS){
+    const n=b.counts[bill];
+    if(!Number.isSafeInteger(n)||n<0||n>1000000)throw Error('Usa cantidades enteras de billetes, sin valores negativos.');
+    counts[bill]=n;
+  }
+  const note=String(b.note||'').trim();
+  if(note.length>500)throw Error('La nota admite hasta 500 caracteres.');
+  return {date,requestId,revision,counts,note};
+}
+function cashCountRow(r){
+  return {date:String(r.count_date),revision:Number(r.revision),counts:Object.fromEntries(CASH_BILLS.map(b=>[b,Number(r['bill_'+b])])),
+    total:Number(r.total),note:r.note||'',createdAt:r.created_at};
+}
+async function readCashCounts(date){
+  const rows=await sql`WITH bounds AS (SELECT date_trunc('month',${date}::date::timestamp)::date AS month_start,
+      (date_trunc('month',${date}::date::timestamp)+interval '1 month')::date AS month_end,
+      date_trunc('week',${date}::date::timestamp)::date AS week_start)
+    SELECT DISTINCT ON(c.count_date) c.count_date::text AS count_date,c.revision,c.bill_20,c.bill_50,c.bill_100,c.bill_200,c.bill_500,c.bill_1000,c.total,c.note,c.created_at
+    FROM public.memo_cash_counts c CROSS JOIN bounds b
+    WHERE c.count_date>=LEAST(b.month_start,b.week_start) AND c.count_date<GREATEST(b.month_end,b.week_start+2)
+    ORDER BY c.count_date DESC,c.revision DESC`;
+  return rows.map(cashCountRow);
+}
+async function saveCashCount(v){
+  const c=v.counts;
+  // Un solo conteo vigente por fecha. Las revisiones anteriores permanecen en Neon.
+  // Dos dispositivos no pueden confirmar la misma revisión, ni un reintento duplicarla.
+  const inserted=await sql`INSERT INTO public.memo_cash_counts
+    (count_date,revision,request_id,bill_20,bill_50,bill_100,bill_200,bill_500,bill_1000,note)
+    SELECT ${v.date}::date,${v.revision+1}::integer,${v.requestId}::uuid,${c[20]}::int,${c[50]}::int,${c[100]}::int,${c[200]}::int,${c[500]}::int,${c[1000]}::int,${v.note}
+    WHERE COALESCE((SELECT MAX(revision) FROM public.memo_cash_counts WHERE count_date=${v.date}::date),0)=${v.revision}::int
+    ON CONFLICT DO NOTHING
+    RETURNING count_date::text AS count_date,revision,bill_20,bill_50,bill_100,bill_200,bill_500,bill_1000,total,note,created_at`;
+  if(inserted.length)return cashCountRow(inserted[0]);
+  // Si el servidor confirmó pero no llegó la respuesta, reconocer la misma solicitud.
+  const previous=await sql`SELECT count_date::text AS count_date,revision,bill_20,bill_50,bill_100,bill_200,bill_500,bill_1000,total,note,created_at
+    FROM public.memo_cash_counts WHERE request_id=${v.requestId}::uuid`;
+  if(previous.length){
+    const r=cashCountRow(previous[0]);
+    if(r.date===v.date&&r.revision===v.revision+1&&r.note===v.note&&CASH_BILLS.every(b=>r.counts[b]===c[b]))return r;
+  }
+  const e=Error('El conteo de esta fecha cambió en otro dispositivo. Actualiza antes de guardar.');e.conflict=true;throw e;
+}
+
 export default async function handler(req,res){
   try{
     if(req.method==='GET'){res.setHeader('Cache-Control','no-store');return res.status(200).json(await getData())}
     if(req.method!=='POST') return res.status(405).json({ok:false,error:'Método no permitido'});
     const b=typeof req.body==='string'?JSON.parse(req.body||'{}'):(req.body||{});
     const a=b.action;
+
+    if(a==='listCashCounts'||a==='saveCashCount'){
+      res.setHeader('Cache-Control','no-store, private');
+      const auth=cleanupKeyMatches(b.adminKey);
+      if(auth===null)return res.status(503).json({ok:false,rejected:true,error:'Configura MEMO_ADMIN_KEY en Vercel para consultar los conteos.'});
+      if(!auth)return res.status(403).json({ok:false,rejected:true,error:'Clave de administrador incorrecta.'});
+      let date,visit;
+      try{if(a==='listCashCounts')date=cashCountDate(b.date);else visit=cashCountInput(b);}
+      catch(e){return res.status(400).json({ok:false,rejected:true,error:e.message});}
+      try{
+        if(a==='listCashCounts')return res.status(200).json({ok:true,counts:await readCashCounts(date)});
+        return res.status(200).json({ok:true,count:await saveCashCount(visit)});
+      }catch(e){
+        if(e.conflict)return res.status(409).json({ok:false,rejected:true,conflict:true,error:e.message});
+        if(['42P01','42703'].includes(e.code))return res.status(503).json({ok:false,rejected:true,error:'Ejecuta tabulador-efectivo.sql en la base de Neon.'});
+        throw e;
+      }
+    }
 
     if(a==='getSaleReceipt'){
       res.setHeader('Cache-Control','no-store');
