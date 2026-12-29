@@ -1690,7 +1690,7 @@ function memoRetryRole(){
                   <h3 id="padrinoRouteTitle">Cobranza de la ruta de hoy</h3>
                   <p id="padrinoRouteDate"></p>
                 </div>
-                <select id="padrinoRouteSelect" onchange="renderPadrinoRoute()" aria-label="Ruta a cobrar">
+                <select id="padrinoRouteSelect" onchange="this.dataset.manual='true';renderPadrinoRoute()" aria-label="Ruta a cobrar">
                   <option value="monday">Ruta del lunes</option>
                   <option value="tuesday">Ruta del martes</option>
                 </select>
@@ -1717,7 +1717,7 @@ function memoRetryRole(){
           <div class="form-grid">
             <div>
               <label>Fecha</label>
-              <input id="saleDate" type="date" onchange="renderSales();renderPadrinoRoute()">
+              <input id="saleDate" type="date" onchange="this.dataset.manual=this.value===localToday()?'':'true';renderSales();renderPadrinoRoute()">
             </div>
             <div>
               <label>Cliente</label>
@@ -2618,8 +2618,21 @@ async function refreshData(message=''){
 let selectedOrderId=null;
 
 const money=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(Number(n||0));
-const shortDate=d=>new Date(d+'T12:00:00').toLocaleDateString('es-MX');
-const longDate=d=>new Date(d+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
+// JoYa trabaja en el calendario de México central, independientemente de la zona del dispositivo.
+const JOYA_BUSINESS_TZ='America/Mexico_City';
+let joyaDateFormatter=null;
+try{joyaDateFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:JOYA_BUSINESS_TZ,year:'numeric',month:'2-digit',day:'2-digit'});}catch(e){}
+function localToday(instant=new Date()){
+  // En navegadores antiguos sin formatToParts, México central usa UTC-06 actualmente.
+  if(joyaDateFormatter&&typeof joyaDateFormatter.formatToParts==='function'){
+    const parts=joyaDateFormatter.formatToParts(instant),pick=type=>parts.find(p=>p.type===type).value;
+    return pick('year')+'-'+pick('month')+'-'+pick('day');
+  }
+  return new Date(instant.getTime()-6*3600000).toISOString().slice(0,10);
+}
+function joyaWeekday(date=localToday()){return new Date(date+'T12:00:00Z').getUTCDay();}
+const shortDate=d=>new Date(d+'T12:00:00Z').toLocaleDateString('es-MX',{timeZone:'UTC'});
+const longDate=d=>new Date(d+'T12:00:00Z').toLocaleDateString('es-MX',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'});
 const unitOf=v=>v==='PZA'?'PZA':'KG';
 const quantityText=(n,u)=>Number(n||0).toLocaleString('es-MX',{maximumFractionDigits:3})+(unitOf(u)==='PZA'?' pza':' kg');
 const kilos=n=>quantityText(n,'KG');
@@ -2743,7 +2756,7 @@ function retryAppStartup(){
 function setPadrinoDefaultRoute(){
   const select=document.getElementById('padrinoRouteSelect');
   if(!select || select.dataset.initialized==='true')return;
-  const day=new Date().getDay();
+  const day=joyaWeekday();
   select.value=day===2?'tuesday':'monday';
   select.dataset.initialized='true';
 }
@@ -2755,8 +2768,8 @@ function renderPadrinoRoute(){
   setPadrinoDefaultRoute();
   const route=select.value||'monday';
   const routeName=route==='tuesday'?'martes':'lunes';
-  const today=new Date().toISOString().slice(0,10);
-  const day=new Date(today+'T12:00:00').getDay();
+  const today=localToday();
+  const day=joyaWeekday(today);
   const automatic=(day===1 && route==='monday') || (day===2 && route==='tuesday');
 
   const rows=db.clients.filter(c=>c.route===route).map(c=>{
@@ -2874,7 +2887,7 @@ function renderOrders(){
 
   const monthName=key=>{
     const [y,m]=key.split('-').map(Number);
-    return new Date(y,m-1,1).toLocaleDateString('es-MX',{month:'long',year:'numeric'});
+    return new Date(Date.UTC(y,m-1,1,12)).toLocaleDateString('es-MX',{timeZone:'UTC',month:'long',year:'numeric'});
   };
 
   ordersList.innerHTML=Object.keys(groups).sort().reverse().map(key=>`
@@ -3334,10 +3347,7 @@ function outsideOrderProducts(edit=false){
   return [...rows].filter(tr=>Number(tr.querySelector(edit?'.edit-order-qty':'.row-qty').value)>0).map(tr=>tr.querySelector(edit?'.edit-order-product':'.row-product').value).filter(name=>{const p=orderProduct(name);return !p||!linkedToProvider(p.id,providerId);});
 }
 function prepareNewOrder(){
-  if(!orderDate.value)orderDate.value=new Date().toISOString().slice(0,10);
-saleDate.value=new Date().toISOString().slice(0,10);
-closeDayDate.value=new Date().toISOString().slice(0,10);
-monthPicker.value=new Date().toISOString().slice(0,7);
+  if(!orderDate.value)orderDate.value=localToday();
   renderProviders();
   if(!orderRows.children.length){
     addOrderRow()
@@ -3388,9 +3398,8 @@ function calcNewOrder(){
 }
 function clearNewOrder(){
   orderShowAllProducts.checked=false;orderProductSearch.value='';orderProvider.dataset.ready='';
-  orderRows.innerHTML='';orderNotes.value='';orderDate.value=new Date().toISOString().slice(0,10);
-saleDate.value=new Date().toISOString().slice(0,10);
-monthPicker.value=new Date().toISOString().slice(0,7);prepareNewOrder();calcNewOrder()
+  orderRows.innerHTML='';orderNotes.value='';orderDate.value=localToday();
+  prepareNewOrder();calcNewOrder()
 }
 function orderCostsValid(rowSelector,productSelector,qtySelector,costSelector){
   for(const row of document.querySelectorAll(rowSelector)){
@@ -3436,9 +3445,7 @@ async function saveNewOrder(){
 function duplicateOrder(){
   const o=db.orders.find(x=>x.id===selectedOrderId);if(!o)return;
   showView('new');orderRows.innerHTML='';
-  orderDate.value=new Date().toISOString().slice(0,10);
-saleDate.value=new Date().toISOString().slice(0,10);
-monthPicker.value=new Date().toISOString().slice(0,7);
+  orderDate.value=localToday();
   setHistoricalProvider(orderProvider,o);orderProvider.dataset.previousProvider=orderProvider.value;orderShowAllProducts.checked=(o.items||[]).some(i=>{const p=orderProduct(currentProductName(i));return isSpecificProvider(orderProvider.value)&&(!p||!linkedToProvider(p.id,orderProvider.value));});orderProductSearch.value='';orderNotes.value=o.notes||'';
   o.items.forEach(i=>addOrderRow(currentProductName(i),i.qty,orderPurchaseCost(orderProvider.value,currentProductName(i))));
   refreshProductSelects();calcNewOrder()
@@ -3454,15 +3461,10 @@ async function deleteOrder(){
 }
 
 function todayFilename(){
-  const d=new Date();
-  const dd=String(d.getDate()).padStart(2,'0');
-  const mm=String(d.getMonth()+1).padStart(2,'0');
-  const yyyy=d.getFullYear();
+  const [yyyy,mm,dd]=localToday().split('-');
   return `Pedido JoYa ${dd}-${mm}-${yyyy}.pdf`;
 }
-function todayLong(){
-  return new Date().toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
-}
+function todayLong(){return longDate(localToday());}
 function fillPDF(o){
   pdfGenerated.textContent='Generado el '+todayLong();
   pdfNo.textContent='#'+String(o.id).padStart(5,'0');
@@ -3576,6 +3578,8 @@ function calcSaleTotal(){
   return total;
 }
 function clearSaleForm(){
+  // Retoma hoy después de cruzar medianoche; conserva una fecha histórica elegida a mano.
+  if(saleDate.dataset.manual!=='true'){saleDate.value=localToday();saleDate.dataset.manual='';}
   if(typeof saleClientSelect!=='undefined') saleClientSelect.value='__new__';
   if(typeof saleNewClient!=='undefined'){saleNewClient.value='';saleNewClient.style.display='block';}
   saleNote.value='';
@@ -4015,7 +4019,8 @@ async function saveAutomaticVisit(clientData,openWhatsAppAfterSave){
   }
 }
 async function saveSale(openWhatsAppAfterSave){
-  const date=saleDate.value||new Date().toISOString().slice(0,10);
+  refreshJoyaDay();
+  const date=saleDate.value||localToday();
 
   let clientId=null;
   let client='';
@@ -4113,7 +4118,7 @@ function isOpeningBalance(s){return memoProp(s,'openingBalance')===true;}
 function actualSales(){return (db.sales||[]).filter(s=>!isOpeningBalance(s));}
 function renderSales(){
   renderSaleProductOptions();
-  if(!saleDate.value)saleDate.value=new Date().toISOString().slice(0,10);
+  if(!saleDate.value)saleDate.value=localToday();
   const date=saleDate.value;
   const list=actualSales().filter(s=>s.date===date);
 
@@ -4159,7 +4164,7 @@ function toggleMonthlyBreakdown(id,btn){
 }
 
 function renderMonthly(){
-  if(!monthPicker.value)monthPicker.value=new Date().toISOString().slice(0,7);
+  if(!monthPicker.value)monthPicker.value=localToday().slice(0,7);
   const month=monthPicker.value;
   const sales=actualSales().filter(s=>s.date.startsWith(month));
   const orders=db.orders.filter(o=>o.date.startsWith(month));
@@ -4236,9 +4241,6 @@ function getOpeningToken(){
 function putOpeningToken(token){
   openingBalanceToken=token;
   try{if(token)sessionStorage.setItem(OPENING_TOKEN_KEY,JSON.stringify(token));else sessionStorage.removeItem(OPENING_TOKEN_KEY);}catch(e){}
-}
-function localToday(){
-  const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
 function renderOpeningClients(){
   const select=document.getElementById('openingClientSelect');
@@ -4318,7 +4320,7 @@ async function saveOpeningBalance(){
 async function saveStandalonePayment(){
   const clientId=Number(paymentClientSelect.value||0);
   const amount=Number(paymentAmount.value||0);
-  const date=paymentDate.value||new Date().toISOString().slice(0,10);
+  const date=paymentDate.value||localToday();
   const note=paymentNote.value.trim();
 
   if(!clientId)return alert('Selecciona un cliente con saldo pendiente.');
@@ -4351,7 +4353,7 @@ function renderReceivables(){
   if(orphanHint){orphanHint.hidden=unmatched.length===0;orphanHint.textContent=unmatched.length?'Incluye '+money(historyMoneySum(unmatched,'pendingAmount'))+' de créditos sin cliente identificable.':'';}
   receivableTotal.textContent=money(total);
   receivableClients.textContent=rows.length;
-  paymentsToday.textContent=money((db.payments||[]).filter(p=>p.date===new Date().toISOString().slice(0,10)).reduce((s,p)=>s+Number(p.amount||0),0));
+  paymentsToday.textContent=money((db.payments||[]).filter(p=>p.date===localToday()).reduce((s,p)=>s+Number(p.amount||0),0));
   largestDebt.textContent=memoProp(memoProp(rows[0],'client'),'name')||'—';
   largestDebtAmount.textContent=rows[0]?money(rows[0].balance):'$0.00';
 
@@ -4360,7 +4362,7 @@ function renderReceivables(){
     return `<option value="${x.client.id}">${x.client.name} · ${r} · debe ${money(x.balance)}</option>`;
   }).join('')||'<option value="">Sin clientes con saldo</option>';
 
-  if(!paymentDate.value) paymentDate.value=new Date().toISOString().slice(0,10);
+  if(!paymentDate.value) paymentDate.value=localToday();
 
   const monday=rows.filter(x=>x.client.route==='monday');
   const tuesday=rows.filter(x=>x.client.route==='tuesday');
@@ -4497,10 +4499,7 @@ function safeDateOnly(value){
 
   const d=new Date(value);
   if(!Number.isNaN(d.getTime())){
-    const y=d.getFullYear();
-    const m=String(d.getMonth()+1).padStart(2,'0');
-    const day=String(d.getDate()).padStart(2,'0');
-    return `${y}-${m}-${day}`;
+    return localToday(d);
   }
   return '';
 }
@@ -5036,7 +5035,7 @@ function cashCollectedOn(date){
   return (initialCents+datedPaymentsCents)/100;
 }
 function renderCloseDay(){
-  if(!closeDayDate.value)closeDayDate.value=new Date().toISOString().slice(0,10);
+  if(!closeDayDate.value)closeDayDate.value=localToday();
   const date=closeDayDate.value;
   const sales=actualSales().filter(s=>safeDateOnly(s.date)===date);
   renderDayMovements(date,sales);
@@ -5066,13 +5065,13 @@ function renderCloseDay(){
 }
 
 function setupReportFilters(){
-  const currentYear=new Date().getFullYear();
+  const currentYear=Number(localToday().slice(0,4));
   const years=new Set([currentYear]);
   actualSales().forEach(s=>years.add(Number(s.date.slice(0,4))));
   db.orders.forEach(o=>years.add(Number(o.date.slice(0,4))));
   reportYear.innerHTML=[...years].sort((a,b)=>b-a).map(y=>`<option value="${y}">${y}</option>`).join('');
   reportYear.value=String(currentYear);
-  reportMonth.value=String(new Date().getMonth()+1).padStart(2,'0');
+  reportMonth.value=localToday().slice(5,7);
 }
 function reportPeriodSales(){
   const y=reportYear.value;
@@ -5202,10 +5201,10 @@ function downloadBackup(){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='respaldo-joya.json';a.click()
 }
 
-orderDate.value=new Date().toISOString().slice(0,10);
-saleDate.value=new Date().toISOString().slice(0,10);
-closeDayDate.value=new Date().toISOString().slice(0,10);
-monthPicker.value=new Date().toISOString().slice(0,7);
+orderDate.value=localToday();
+saleDate.value=localToday();
+closeDayDate.value=localToday();
+monthPicker.value=localToday().slice(0,7);
 ['themeGreen','themeGreen2','themeCream','themeWhite','themeText','themeMuted'].forEach(id=>{
   const el=memoById(id);
   if(el)el.addEventListener('input',previewTheme);
@@ -5225,10 +5224,7 @@ try{
 }catch(e){}
 function gpsEl(id){return document.getElementById(id);}
 function gpsNow(){return new Date().toISOString();}
-function gpsLocalDate(){
-  const d=new Date();
-  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-}
+function gpsLocalDate(){return localToday();}
 function gpsFormatTime(value){
   if(!value)return '—';
   return new Date(value).toLocaleTimeString('es-MX',{timeZone:'America/Mexico_City',hour:'2-digit',minute:'2-digit',second:'2-digit'});
@@ -5685,14 +5681,14 @@ function offRender(){
 function offOpenTicket(id){const r=offState.receipts.find(x=>x.id===id);if(r&&r.ticket)openSaleTicket(r.ticket);}
 function offExport(){
   const file=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),queue:offState.queue},null,2)],{type:'application/json'});
-  const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download='JoYa-pendientes-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download='JoYa-pendientes-'+localToday()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function offEdit(id){
   if(offBusy)return alert('Espera a que termine la sincronización.');
   const q=offState.queue.find(v=>v.id===id&&v.status==='review');if(!q)return;
   if(!confirm('¿Cargar este movimiento para corregirlo? Sustituirá solo el registro rechazado al guardar.'))return;
   offEditing=id;const p=q.payload;
-  saleDate.value=p.date;
+  saleDate.value=p.date;saleDate.dataset.manual='correction';
   renderClients();
   const value=p.clientId!=null?String(p.clientId):'__new__';
   saleClientSelect.value=[...saleClientSelect.options].some(o=>o.value===value)?value:'__new__';
@@ -5775,6 +5771,37 @@ window.addEventListener('online',()=>{if(isPadrinoMode())offSync();});
 window.addEventListener('offline',()=>{if(isPadrinoMode())offRender();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&isPadrinoMode())offSync();});
 setInterval(()=>{if(isPadrinoMode()&&offReady&&(offState.queue.length||offCached||offState.overrides.length)&&!offState.queue.some(q=>q.status==='review'))offSync();},20000);
+
+// Si la tablet permanece abierta al cruzar medianoche, avanzan las vistas de hoy.
+let joyaDisplayedDay=localToday();
+function refreshJoyaDay(){
+  const current=localToday(),previous=joyaDisplayedDay;
+  if(current===previous)return;
+  joyaDisplayedDay=current;
+  const route=memoById('padrinoRouteSelect');
+  if(route&&route.dataset.manual!=='true'){route.dataset.initialized='';setPadrinoDefaultRoute();}
+  const oldMonth=previous.slice(0,7),newMonth=current.slice(0,7);
+  const saleHasDraft=automaticVisitSaving||offEditing||salePaidAmount.value!==''||saleNote.value.trim()||
+    saleNewClient.value.trim()||saleClientSelect.value!=='__new__'||[...saleRows.querySelectorAll('.sale-row-product')].some(el=>el.value.trim());
+  const orderHasDraft=orderNotes.value.trim()||[...orderRows.querySelectorAll('.row-qty')].some(el=>Number(el.value)>0);
+  if(saleDate.dataset.manual!=='true'&&saleDate.dataset.manual!=='correction'&&!saleHasDraft&&saleDate.value===previous)saleDate.value=current;
+  if(!orderHasDraft&&orderDate.value===previous)orderDate.value=current;
+  if(!paymentAmount.value&&!paymentNote.value&&paymentDate.value===previous)paymentDate.value=current;
+  if(closeDayDate.value===previous)closeDayDate.value=current;
+  if(oldMonth!==newMonth&&monthPicker.value===oldMonth)monthPicker.value=newMonth;
+  const gpsDate=memoById('gpsReviewDate');
+  if(gpsDate&&gpsDate.value===previous&&!routeAdminSessions.length)gpsDate.value=current;
+  if(reportYear.value===previous.slice(0,4)&&reportMonth.value===previous.slice(5,7)&&oldMonth!==newMonth)setupReportFilters();
+  if(startupReady){
+    renderPadrinoRoute();renderCloseDay();renderMonthly();renderReport();
+    if(!saleHasDraft)renderSales();
+    // Actualiza solo el indicador de cobros de hoy; no cambia el cliente de un abono en edición.
+    paymentsToday.textContent=money((db.payments||[]).filter(p=>p.date===current).reduce((sum,p)=>sum+Number(p.amount||0),0));
+  }
+}
+window.addEventListener('focus',refreshJoyaDay);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshJoyaDay();});
+setInterval(refreshJoyaDay,30000);
 
 window.memoAppStarted=true;
 const savedMode=safeModeRead();
