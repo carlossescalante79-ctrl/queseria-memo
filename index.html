@@ -1538,7 +1538,7 @@ body.padrino-mode #saleClientSelect{display:none!important}
 .route-client-choice small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
 .route-client-hint{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.4}
 .route-client-empty{padding:14px;font-size:14px;color:var(--muted);line-height:1.4}
-body.padrino-mode #saleNewClientRoute:disabled{opacity:1;color:var(--green);font-weight:700;cursor:default}
+body.padrino-mode #saleNewClientRoute{color:var(--green);font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1752,8 +1752,8 @@ function memoRetryRole(){
               </div>
               <input id="saleNewClient" oninput="renderAutoTotals()" placeholder="Nombre del cliente nuevo" style="display:none;margin-top:8px">
               <div id="saleNewClientRouteWrap" class="route-new-client">
-                <label style="margin-top:8px">Ruta</label>
-                <select id="saleNewClientRoute">
+                <label style="margin-top:8px" for="saleNewClientRoute">Ruta del cliente</label>
+                <select id="saleNewClientRoute" onchange="updateRouteClientHint()">
                   <option value="">Selecciona ruta</option>
                   <option value="monday">Lunes</option>
                   <option value="tuesday">Martes</option><option value="general">General</option>
@@ -3237,7 +3237,7 @@ function matchingRouteClients(query){
 }
 function routeSaleHasDraft(){
   return !!(automaticVisitSaving||offEditing||salePaidAmount.value!==''||saleNote.value.trim()||
-    saleNewClient.value.trim()||(saleClientSelect.value&&!['__new__','__none__'].includes(saleClientSelect.value))||
+    saleNewClient.value.trim()||(saleClientSelect.value==='__new__'&&saleClientSelect.dataset.newClientChosen==='true')||(saleClientSelect.value&&!['__new__','__none__'].includes(saleClientSelect.value))||
     [...saleRows.querySelectorAll('.sale-row-product')].some(el=>el.value.trim()));
 }
 function changePadrinoRoute(){
@@ -3250,6 +3250,7 @@ function changePadrinoRoute(){
 }
 function resetRouteClientSelection(){
   saleClientSelect.value='__none__';saleClientSelect.dataset.newClientChosen='';saleNewClient.value='';
+  saleNewClientRoute.value='';
   memoById('routeClientSearch').value='';
   closeRouteClientOptions();
 }
@@ -3279,7 +3280,8 @@ function renderSaleClientPicker(){
 function updateRouteClientHint(){
   if(!isPadrinoMode())return;
   const hint=memoById('routeClientHint'),count=routeSaleClients().filter(c=>c.route===activeSaleRoute()).length;
-  hint.textContent=saleClientSelect.value==='__new__'?'Nuevo cliente · '+routeNameForSale():routeNameForSale()+' · '+count+' cliente'+(count===1?'':'s')+' disponible'+(count===1?'':'s');
+  const chosenRoute=validRoute(saleNewClientRoute.value)?saleNewClientRoute.value:activeSaleRoute();
+  hint.textContent=saleClientSelect.value==='__new__'?'Nuevo cliente · '+routeLabel(chosenRoute):routeNameForSale()+' · '+count+' cliente'+(count===1?'':'s')+' disponible'+(count===1?'':'s');
 }
 function routeClientOptionsButtons(){return [...memoById('routeClientOptions').querySelectorAll('.route-client-choice')];}
 let routeActiveOption=-1;
@@ -3316,8 +3318,9 @@ function selectRouteClient(id){
   if(![...saleClientSelect.options].some(o=>o.value===String(id)))return;
   const input=memoById('routeClientSearch'),query=saleClientSelect.value==='__none__'?input.value.trim():'';
   if(id==='__new__'){
+    const wasNew=saleClientSelect.value==='__new__';
     saleClientSelect.value='__new__';saleClientSelect.dataset.newClientChosen='true';
-    saleNewClient.value=query;
+    if(!wasNew){saleNewClient.value=query;saleNewClientRoute.value=activeSaleRoute();}
     input.value='';
     toggleNewClientInput();updateRouteClientHint();closeRouteClientOptions();
     saleNewClient.focus();return;
@@ -3382,10 +3385,13 @@ function toggleNewClientInput(){
   saleNewClient.style.display=isNew?'block':'none';
   if(typeof saleNewClientRouteWrap!=='undefined') saleNewClientRouteWrap.classList.toggle('show',isNew);
   if(typeof saleNewClientRoute!=='undefined'){
-    saleNewClientRoute.disabled=isPadrinoMode();
-    if(isNew&&isPadrinoMode())saleNewClientRoute.value=activeSaleRoute();
+    // La ruta de la página solo sugiere un valor inicial. La elegida
+    // explícitamente pertenece al nuevo cliente y sobrevive a cada render.
+    saleNewClientRoute.disabled=false;
+    if(isNew&&isPadrinoMode()&&!validRoute(saleNewClientRoute.value))saleNewClientRoute.value=activeSaleRoute();
     else if(!isNew)saleNewClientRoute.value='';
   }
+  if(isPadrinoMode())updateRouteClientHint();
   renderSelectedClientHistory();
   renderAutoTotals();
 }
@@ -3790,6 +3796,7 @@ function clearSaleForm(){
   }else{
     if(typeof saleClientSelect!=='undefined') saleClientSelect.value='__new__';
     if(typeof saleNewClient!=='undefined'){saleNewClient.value='';saleNewClient.style.display='block';}
+    if(typeof saleNewClientRoute!=='undefined')saleNewClientRoute.value='';
   }
   saleNote.value='';
   salePaymentStatus.value='paid';
@@ -4242,8 +4249,8 @@ async function saveSale(openWhatsAppAfterSave){
   if(saleClientSelect.value==='__new__'){
     newClientName=saleNewClient.value.trim();
     if(!newClientName)return alert('Escribe el nombre del cliente nuevo.');
-    newClientRoute=isPadrinoMode()?activeSaleRoute():saleNewClientRoute.value;
-    if(!newClientRoute)return alert('Selecciona la ruta del cliente: Lunes, Martes o General.');
+    newClientRoute=saleNewClientRoute.value;
+    if(!validRoute(newClientRoute))return alert('Selecciona la ruta del cliente: Lunes, Martes o General.');
     if(isPadrinoMode()){
       const existing=allSaleClients().find(c=>offName(c.name)===offName(newClientName));
       if(existing){
@@ -6055,7 +6062,7 @@ function offEdit(id){
   resetRouteClientSelection();renderSaleClientPicker();
   if(original&&routeSaleClients().some(c=>String(c.id)===String(original.id)))selectRouteClient(String(original.id));
   else if(p.clientId==null){
-    saleClientSelect.value='__new__';saleClientSelect.dataset.newClientChosen='true';saleNewClient.value=p.newClientName||p.client||'';toggleNewClientInput();updateRouteClientHint();
+    saleClientSelect.value='__new__';saleClientSelect.dataset.newClientChosen='true';saleNewClient.value=p.newClientName||p.client||'';saleNewClientRoute.value=validRoute(p.newClientRoute)?p.newClientRoute:activeSaleRoute();toggleNewClientInput();updateRouteClientHint();
   }else alert('El cliente original no está disponible. Revisa el movimiento y selecciona el cliente correcto antes de guardar.');
   saleRows.innerHTML='';p.items.forEach(i=>addSaleRow(i.product,i.qty,i.price));if(!p.items.length)addSaleRow();
   salePaidAmount.value=p.received;saleNote.value=p.note||'';calcSaleTotal();offRender();memoById('routeClientPicker').scrollIntoView({block:'center'});
