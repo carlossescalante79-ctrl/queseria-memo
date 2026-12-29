@@ -1368,6 +1368,8 @@ body.padrino-mode .padrino-auto-summary{display:block;border:1px solid var(--lin
 .joya-ticket-brand{display:flex;justify-content:center;margin:0 0 12px}
 .joya-ticket-logo{width:106px;height:106px;object-fit:contain;border-radius:14px}
 .joya-ticket-primary .ticket-whatsapp-btn{flex:1 1 100%}
+#saleTicketDialog [hidden]{display:none!important}
+#ticketPdfChatLink{white-space:normal;text-align:center;min-height:46px}
 @media(max-width:820px){.logo-card.joya-sidebar-card{flex:0 0 auto;margin:0;padding:0;border-radius:11px}.joya-sidebar-logo{width:72px;border-radius:11px}}
 @media(max-width:520px){.joya-gate-logo{width:132px}.joya-route-logo{width:50px;height:50px;flex-basis:50px}.joya-route-brand{gap:8px}.padrino-welcome strong{font-size:16px}.padrino-welcome button{flex:0 0 auto;max-width:40%}}
 @media(max-height:540px){.joya-gate-logo{width:94px}}
@@ -2630,10 +2632,14 @@ function memoRetryRole(){
   <textarea id="ticketPreview" class="ticket-preview" rows="10" readonly></textarea>
   <p id="ticketHistoricalNotice" class="ticket-phone-note" hidden></p>
   <div class="ticket-actions joya-ticket-primary">
-    <button type="button" class="ticket-whatsapp-btn" onclick="shareJoyaTicket()">Compartir ticket PDF con logo</button>
-    <button type="button" class="btn light" onclick="downloadJoyaTicket()">Descargar ticket PDF</button>
+    <a id="ticketPdfChatLink" class="ticket-whatsapp-btn" target="_blank" rel="noopener noreferrer" aria-disabled="true" onclick="return allowTicketPdfChat()">Enviar ticket PDF por WhatsApp</a>
+    <button id="ticketPdfRetry" type="button" class="btn light" onclick="prepareJoyaTicketLink()" hidden>Reintentar enlace PDF</button>
   </div>
-  <p class="ticket-phone-note">Para enviar el PDF, selecciona WhatsApp y el contacto al compartir. Si tu dispositivo no permite compartir archivos, descárgalo y adjúntalo.</p>
+  <p id="ticketPdfLinkStatus" class="ticket-phone-note" role="status" aria-live="polite"></p>
+  <div class="ticket-actions">
+    <button type="button" class="btn light" onclick="shareJoyaTicket()">Compartir PDF como archivo</button>
+    <button type="button" class="btn light" onclick="downloadJoyaTicket()">Descargar PDF</button>
+  </div>
   <div class="ticket-actions">
     <a id="ticketWhatsAppLink" class="ticket-whatsapp-btn" target="_blank" rel="noopener noreferrer" aria-disabled="true" onclick="return allowTicketSend()">Enviar solo texto por WhatsApp</a>
     <button type="button" class="btn light" onclick="copyTicketMessage()">Copiar mensaje</button>
@@ -4234,6 +4240,7 @@ function collectAutomaticItems(){
   return items;
 }
 let lastVisitTicket=null,activeSaleTicket=null,ticketPhoneSaving=false;
+let ticketLinkGeneration=0,ticketLinkState={target:null,url:'',loading:false,error:''};
 function ticketCents(v){
   if(v==null||String(v).trim()==='')throw Error('Falta un importe confirmado.');
   const n=Number(v),c=Math.round(n*100);
@@ -4354,18 +4361,64 @@ function downloadJoyaTicket(){
     saveJoyaTicketFile(joyaTicketPdf(t),joyaTicketFilename(t));toast('Ticket PDF descargado');
   }catch(e){alert(e.message||'No se pudo generar el ticket PDF.');}
 }
-async function shareJoyaTicket(){
+// Direct WhatsApp link is prepared before the user's tap. It contains no phone
+// number or account details in clear text and expires after 30 days.
+function syncTicketPdfChat(){
+  const a=memoById('ticketPdfChatLink'),note=memoById('ticketPdfLinkStatus'),retry=memoById('ticketPdfRetry');
+  const phone=normalizeTicketPhone(memoById('ticketPhone').value);
+  const state=ticketLinkState,ready=!!(activeSaleTicket&&state.target===activeSaleTicket&&state.url&&phone);
+  a.removeAttribute('href');a.setAttribute('aria-disabled',ready?'false':'true');
+  retry.hidden=!state.error;
+  note.classList.toggle('error',!!state.error);
+  a.textContent=state.loading?'Preparando ticket PDF…':'Enviar ticket PDF por WhatsApp';
+  if(ready){
+    const msg='Hola, te compartimos tu comprobante PDF de JoYa. Puedes abrirlo aquí:\n'+state.url+'\n¡Gracias por tu preferencia!';
+    a.href='https://wa.me/'+phone+'?text='+encodeURIComponent(msg);
+  }
+  note.textContent=state.loading?'Preparando el comprobante, sin descargar archivos…':state.error?
+    state.error+' Puedes reintentar o elegir Enviar solo texto.':state.url?
+    'Abre el chat del cliente con el enlace al PDF con logo. El enlace vence en 30 días; cualquiera que lo reciba puede abrirlo.':
+    'Agrega el teléfono del cliente y prepara el enlace.';
+}
+function allowTicketPdfChat(){
+  return !!(activeSaleTicket&&ticketLinkState.target===activeSaleTicket&&ticketLinkState.url&&normalizeTicketPhone(memoById('ticketPhone').value));
+}
+async function prepareJoyaTicketLink(){
+  const t=activeSaleTicket;if(!t)return;
+  const generation=++ticketLinkGeneration;
+  ticketLinkState={target:t,url:'',loading:true,error:''};syncTicketPdfChat();
   try{
-    const t=activeSaleTicket,blob=joyaTicketPdf(t),filename=joyaTicketFilename(t);
-    // Se crea el archivo sin esperar ninguna consulta, conservando el gesto de toque.
-    const file=typeof File==='function'?new File([blob],filename,{type:'application/pdf'}):null;
-    if(file&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
-      await navigator.share({title:'JoYa · '+joyaTicketTitle(t),files:[file]});
-    }else{
-      saveJoyaTicketFile(blob,filename);
-      alert('Se descargó el ticket PDF con logo. Abre WhatsApp y adjúntalo al cliente.');
+    if(navigator.onLine===false)throw Error('El enlace PDF necesita internet.');
+    const res=await fetch('/api/ticket',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+      body:JSON.stringify({text:receiptMessage(t),title:joyaTicketTitle(t),filename:joyaTicketFilename(t)})});
+    const reply=await res.json().catch(()=>({}));
+    if(!res.ok||reply.ok!==true)throw Error(reply.error||'No se pudo preparar el enlace PDF. Revisa la conexión.');
+    if(typeof reply.path!=='string'||!/^\/api\/ticket\?t=[A-Za-z0-9_-]{50,3000}$/.test(reply.path))throw Error('El servidor no devolvió un enlace válido.');
+    if(generation!==ticketLinkGeneration||activeSaleTicket!==t)return;
+    ticketLinkState={target:t,url:window.location.origin+reply.path,loading:false,error:''};
+  }catch(e){
+    if(generation!==ticketLinkGeneration||activeSaleTicket!==t)return;
+    ticketLinkState={target:t,url:'',loading:false,error:e.message||'No se pudo preparar el enlace PDF.'};
+  }
+  syncTicketPdfChat();
+}
+async function shareJoyaTicket(){
+  const note=memoById('ticketPdfLinkStatus');
+  try{
+    // File sharing is a native OS capability. Do not silently download if
+    // this browser cannot attach files, and never send a different format.
+    if(typeof File!=='function'||typeof navigator.share!=='function'||typeof navigator.canShare!=='function'){
+      note.textContent='La tablet no admite compartir PDF como archivo desde el navegador. Usa Enviar ticket PDF por WhatsApp (enlace).';return;
     }
-  }catch(e){if(memoProp(e,'name')!=='AbortError')alert(e.message||'No se pudo compartir el ticket. Usa Descargar ticket PDF.');}
+    const t=activeSaleTicket,blob=joyaTicketPdf(t),filename=joyaTicketFilename(t);
+    const file=new File([blob],filename,{type:'application/pdf'});
+    if(!navigator.canShare({files:[file]})){
+      note.textContent='El navegador no admite adjuntar PDF directamente. Usa Enviar ticket PDF por WhatsApp (enlace).';return;
+    }
+    await navigator.share({files:[file]});
+  }catch(e){
+    if(memoProp(e,'name')!=='AbortError')note.textContent='No se pudo compartir el archivo. Usa el envío directo por enlace o descarga el PDF manualmente.';
+  }
 }
 function normalizeTicketPhone(value){
   const raw=String(value||'').trim();
@@ -4387,6 +4440,8 @@ function renderLastTicket(){
 function openLastVisitTicket(){if(!lastVisitTicket)return;if(lastVisitTicket.saleId!=null&&navigator.onLine!==false)return openRecordedSaleTicket(lastVisitTicket.saleId);openSaleTicket(lastVisitTicket);}
 function openSaleTicket(ticket){
   activeSaleTicket=ticket;
+  ticketLinkGeneration++;
+  ticketLinkState={target:ticket,url:'',loading:false,error:''};
   const client=(db.clients||[]).find(c=>String(c.id)===String(ticket.clientId));
   memoById('ticketPhone').value=client&&client.phone?client.phone:ticket.phone||'';
   memoById('ticketPreview').value=receiptMessage(ticket);
@@ -4396,8 +4451,10 @@ function openSaleTicket(ticket){
   updateTicketDestination();
   const dialog=memoById('saleTicketDialog');if(!dialog.open)dialog.showModal();
   dialog.scrollTop=0;
+  prepareJoyaTicketLink();
 }
 function closeSaleTicket(){
+  ticketLinkGeneration++;ticketLinkState={target:null,url:'',loading:false,error:''};
   const dialog=memoById('saleTicketDialog');if(dialog.open)dialog.close();
 }
 function updateTicketDestination(){
@@ -4415,6 +4472,7 @@ function updateTicketDestination(){
   }
   note.classList.toggle('error',!!raw&&!valid);
   save.disabled=!valid||!memoProp(activeSaleTicket,'clientId')||ticketPhoneSaving;
+  syncTicketPdfChat();
 }
 function allowTicketSend(){return !!(activeSaleTicket&&normalizeTicketPhone(memoById('ticketPhone').value));}
 async function saveTicketPhone(){

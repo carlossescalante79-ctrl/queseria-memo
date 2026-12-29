@@ -1,4 +1,4 @@
-/* JoYa shell offline. Selector vertical v10; conserva datos locales. */
+/* JoYa shell offline. WhatsApp directo v11; conserva datos locales. */
 const CACHE='joya-shell-offline-v1';
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
