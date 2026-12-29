@@ -50,8 +50,14 @@ async function getProviderPricing(){
     throw e;
   }
 }
+async function correctionRevisions(){
+  try{
+    const rows=await sql`SELECT sale_id,COUNT(*) AS revision FROM memo_sale_correction_archive GROUP BY sale_id`;
+    return new Map(rows.map(r=>[Number(r.sale_id),Number(r.revision)]));
+  }catch(e){if(e.code==='42P01')return new Map();throw e;}
+}
 async function getData(){
-  const [clients,products,providers,orders,orderItems,sales,saleItems,payments,providerPricing]=await Promise.all([
+  const [clients,products,providers,orders,orderItems,sales,saleItems,payments,providerPricing,revisions]=await Promise.all([
     sql`SELECT c.id,c.name,c.phone,c.route,COALESCE(to_jsonb(c)->>'address','') AS address FROM clients c ORDER BY c.name`,
     sql`SELECT p.id,p.code,p.name,p.sale_price,p.active,COALESCE(to_jsonb(p)->>'unit','KG') AS unit FROM products p WHERE p.active=TRUE ORDER BY p.name`,
     sql`SELECT id,name,phone FROM providers ORDER BY name`,
@@ -60,7 +66,7 @@ async function getData(){
     sql`SELECT s.id,s.sale_date,s.client_id,s.client_name,s.payment_status,s.total,s.paid_amount,s.pending_amount,s.notes,COALESCE((to_jsonb(s)->>'is_opening_balance')::boolean,FALSE) AS is_opening_balance FROM sales s ORDER BY s.sale_date DESC,s.id DESC`,
     sql`SELECT i.id,i.sale_id,i.product_id,i.product_name,i.quantity,i.unit_price,i.subtotal,COALESCE(to_jsonb(i)->>'unit','KG') AS unit,p.name AS catalog_name FROM sale_items i LEFT JOIN products p ON p.id=i.product_id ORDER BY i.id`,
     sql`SELECT id,client_id,sale_id,payment_date,amount,notes FROM payments ORDER BY payment_date DESC,id DESC`,
-    getProviderPricing()
+    getProviderPricing(),correctionRevisions()
   ]);
 
   const oi=new Map(),si=new Map();
@@ -74,7 +80,7 @@ async function getData(){
     products:products.map(p=>({id:Number(p.id),code:Number(p.code),name:p.name,price:num(p.sale_price),unit:p.unit==='PZA'?'PZA':'KG'})),
     providers:providers.map(p=>({id:Number(p.id),name:p.name,phone:p.phone||''})),
     orders:orders.map(o=>({id:Number(o.id),date:dateOnly(o.order_date),providerId:o.provider_id?Number(o.provider_id):null,provider:o.provider_name||'Sin proveedor',notes:o.notes||'',total:num(o.total),items:oi.get(Number(o.id))||[]})),
-    sales:sales.map(s=>({id:Number(s.id),date:dateOnly(s.sale_date),clientId:s.client_id?Number(s.client_id):null,client:s.client_name,concept:s.client_name,paymentStatus:s.payment_status,openingBalance:s.is_opening_balance===true,amount:num(s.total),paidAmount:num(s.paid_amount),pendingAmount:num(s.pending_amount),note:s.notes||'',items:si.get(Number(s.id))||[]})),
+    sales:sales.map(s=>({id:Number(s.id),revision:revisions.get(Number(s.id))||0,date:dateOnly(s.sale_date),clientId:s.client_id?Number(s.client_id):null,client:s.client_name,concept:s.client_name,paymentStatus:s.payment_status,openingBalance:s.is_opening_balance===true,amount:num(s.total),paidAmount:num(s.paid_amount),pendingAmount:num(s.pending_amount),note:s.notes||'',items:si.get(Number(s.id))||[]})),
     payments:payments.map(p=>({id:Number(p.id),clientId:p.client_id?Number(p.client_id):null,saleId:p.sale_id?Number(p.sale_id):null,date:dateOnly(p.payment_date),amount:num(p.amount),note:p.notes||''}))
   };
 }
@@ -183,6 +189,8 @@ export default async function handler(req,res){
         COALESCE((to_jsonb(s)->>'is_opening_balance')::boolean,FALSE) AS opening_balance
         FROM sales s WHERE s.id=${saleId}`;
       if(!sale.length||sale[0].opening_balance)return res.status(404).json({ok:false,error:'Esta venta ya no existe.'});
+      const revision=(await correctionRevisions()).get(saleId)||0;
+      if(revision)return res.status(200).json({ok:true,receipt:null,corrected:true,revision});
       // El comprobante original es la confirmación atómica de Neon, no un cálculo
       // retroactivo con saldos que pudieron cambiar por otras visitas.
       try{
@@ -206,6 +214,33 @@ export default async function handler(req,res){
         }});
       }catch(e){
         if(e.code==='42P01')return res.status(200).json({ok:true,receipt:null});
+        throw e;
+      }
+    }
+
+    if(a==='correctSale'){
+      res.setHeader('Cache-Control','no-store');
+      const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
+      const saleId=Number(b.saleId),operation=b.operation;
+      const authorized=cleanupKeyMatches(b.adminKey)===true;
+      const proof=uuid(b.visitProof)?b.visitProof:null;
+      if(!authorized&&!proof)return res.status(403).json({ok:false,rejected:true,error:'Se necesita la clave de administrador para esta venta.'});
+      if(!uuid(b.requestId)||!Number.isSafeInteger(saleId)||saleId<1||!['edit','delete'].includes(operation)
+        ||!b.snapshot||!b.snapshot.sale||!Array.isArray(b.snapshot.items)||!Array.isArray(b.snapshot.payments)
+        ||!Array.isArray(b.items)||b.items.length>200||!Number.isFinite(b.directPaid)||b.directPaid<0
+        ||typeof b.note!=='string'||b.note.length>5000)
+        return res.status(400).json({ok:false,rejected:true,error:'Revisa los datos de la corrección.'});
+      try{
+        const rows=await sql`SELECT memo_correct_sale(${b.requestId}::uuid,${operation}::text,${saleId}::bigint,
+          ${JSON.stringify(b.snapshot)}::jsonb,${JSON.stringify(b.items)}::jsonb,${b.directPaid}::numeric,
+          ${b.note}::text,${authorized}::boolean,${proof}::uuid) AS result`;
+        const result=rows[0]?.result;
+        if(!result)throw Error('No se pudo confirmar la corrección.');
+        return res.status(200).json(typeof result==='string'?JSON.parse(result):result);
+      }catch(e){
+        if(e.code==='P0001')return res.status(409).json({ok:false,rejected:true,error:e.message});
+        if(['42P01','42703','42883'].includes(e.code))return res.status(503).json({ok:false,rejected:true,error:'Falta ejecutar la actualización SQL de corrección de ventas en Neon.'});
+        if(['22P02','22003','23514'].includes(e.code))return res.status(400).json({ok:false,rejected:true,error:'Revisa las cantidades y los importes.'});
         throw e;
       }
     }
