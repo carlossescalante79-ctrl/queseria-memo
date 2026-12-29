@@ -1,4 +1,4 @@
-/* JoYa shell offline. PDF adjunto v12; conserva datos locales. */
+/* JoYa shell offline. PDF con descarga previa v13; conserva datos locales. */
 const CACHE='joya-shell-offline-v1';
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
