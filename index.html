@@ -1155,6 +1155,55 @@ body.padrino-mode #sales .auto-flow{display:none}
 .unified-catalog td{vertical-align:middle}
 .unified-catalog .catalog-actions{display:flex;flex-direction:column;gap:5px}
 @media(max-width:650px){.unified-catalog{min-width:0;display:block}.unified-catalog thead{display:none}.unified-catalog tbody{display:block}.unified-catalog tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 0;border-bottom:1px solid var(--line)}.unified-catalog td{display:block;padding:0;border:0;min-width:0}.unified-catalog td:nth-child(2){font-weight:800}.unified-catalog td:nth-child(3):before,.unified-catalog td:nth-child(4):before,.unified-catalog td:nth-child(5):before,.unified-catalog td:nth-child(6):before{display:block;color:var(--muted);font-size:13px;font-weight:700;margin-bottom:4px}.unified-catalog td:nth-child(3):before{content:'Proveedor'}.unified-catalog td:nth-child(4):before{content:'Precio proveedor'}.unified-catalog td:nth-child(5):before{content:'Precio público'}.unified-catalog td:nth-child(6):before{content:'Unidad'}.add-product-bottom .btn{width:100%}}
+/* Tabulador de efectivo */
+#cashCount [hidden]{display:none!important}
+#cashCount .cash-card{max-width:1150px}
+.cash-header h2,.cash-section-title h3{margin:0}
+.cash-header p,.cash-small{margin:6px 0;color:var(--muted);font-size:13px;line-height:1.5}
+.cash-lock-panel,.cash-count-panel,.cash-cut-panel,.cash-history-panel{border:1px solid var(--line);border-radius:15px;padding:16px;background:var(--card,white)}
+.cash-lock-panel{max-width:570px;margin-top:20px;background:var(--cream)}
+.cash-lock-panel small{display:block;color:var(--muted);margin-top:9px;font-size:13px}
+.cash-key-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cash-key-row input{flex:1;min-width:180px}
+.cash-status{font-size:14px;line-height:1.45;color:var(--green);margin:10px 0;overflow-wrap:anywhere}
+.cash-status.cash-error{color:#a13636;font-weight:700}
+.cash-status:empty{display:none}
+.cash-date-bar{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin:16px 0}
+.cash-date-bar input{min-height:44px;max-width:230px}
+.cash-date-actions{display:flex;flex-wrap:wrap;gap:8px}
+.cash-date-actions button,.cash-form-actions button,.cash-key-row button{min-height:44px}
+.cash-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:13px;align-items:start}
+.cash-section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.cash-section-title h3{font-size:17px;color:var(--text)}
+#cashRecordStatus{font-size:12px;color:var(--muted)}
+.cash-total-hero{background:var(--green);color:white;border-radius:12px;padding:16px;display:grid;gap:4px;overflow-wrap:anywhere}
+.cash-total-hero span,.cash-total-hero small{font-size:14px}
+.cash-total-hero strong{font-size:clamp(25px,4.4vw,38px);font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+.cash-denom-labels,.cash-denom-row{display:grid;grid-template-columns:minmax(70px,0.9fr) minmax(64px,0.65fr) minmax(85px,1fr);gap:10px;align-items:center}
+.cash-denom-labels{color:var(--muted);font-size:12px;font-weight:700;margin-top:14px;padding:6px 0}
+.cash-denom-labels span:last-child,.cash-denom-row output{text-align:right}
+.cash-denom-row{border-bottom:1px solid var(--line);padding:8px 0}
+.cash-denom-row label{margin:0;display:inline-flex;align-items:center;width:max-content;max-width:100%;background:var(--cream);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--green);font-weight:800;font-size:16px}
+.cash-denom-row input{width:100%;font-variant-numeric:tabular-nums;font-size:17px;text-align:center;min-height:46px;padding:7px}
+.cash-denom-row output{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#cashNote{margin-top:4px;min-height:44px}
+.cash-form-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.cash-form-actions .btn.green{flex:1}
+.cash-cut-day{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:13px 0}
+.cash-cut-day small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.cash-cut-day b{color:var(--green);font-size:18px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;text-align:right}
+.cash-cut-total{display:grid;gap:5px;background:var(--cream);border:1px solid var(--line);padding:14px;border-radius:12px;margin-top:14px;color:var(--green)}
+.cash-cut-total strong{font-size:clamp(22px,3.5vw,29px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.cash-cut-total small{color:var(--muted);font-size:12px}
+.cash-history-panel{margin-top:14px}
+.cash-history-row{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,0.7fr) auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding:11px 0}
+.cash-history-row strong,.cash-history-row small{display:block;overflow-wrap:anywhere}
+.cash-history-row small{font-size:12px;color:var(--muted);margin-top:4px}
+.cash-history-money{text-align:right;color:var(--green);font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.cash-history-row button{min-height:42px}
+@media(max-width:850px){.cash-layout{grid-template-columns:1fr}}
+@media(max-width:480px){.cash-count-panel,.cash-cut-panel,.cash-history-panel{padding:12px}.cash-denom-labels,.cash-denom-row{gap:6px;grid-template-columns:minmax(58px,0.85fr) minmax(60px,.7fr) minmax(80px,1fr)}.cash-denom-row label{font-size:14px;padding:8px}.cash-denom-row output{font-size:14px}.cash-date-actions{width:100%}.cash-date-actions button{flex:1}.cash-history-row{grid-template-columns:minmax(0,1fr) minmax(0,.68fr)}.cash-history-row button{grid-column:1/-1;width:100%}.cash-key-row button{width:100%}}
+
 </style>
 
 <style>
@@ -1602,6 +1651,7 @@ function memoRetryRole(){
       <button class="menu-btn" data-view="receivables" onclick="adminNavigate('receivables')"><span class="ico">💳</span><span class="menu-label">Cobranza</span></button>
       <button class="menu-btn" data-view="gpsReview" onclick="adminNavigate('gpsReview')"><span class="ico">📍</span><span class="menu-label">Mapa de ruta</span></button>
       <button class="menu-btn" data-view="report" onclick="adminNavigate('report')"><span class="ico">📈</span><span class="menu-label">Reporte de ventas</span></button>
+      <button class="menu-btn" data-view="cashCount" onclick="adminNavigate('cashCount')"><span class="ico">💵</span><span class="menu-label">Corte de efectivo</span></button>
       <button class="menu-btn" data-view="backup" onclick="adminNavigate('backup')"><span class="ico">☁</span><span class="menu-label">Respaldo</span></button>
       <button class="menu-btn" type="button" onclick="adminCloseMenu(false);openThemeEditor()"><span class="ico">🎨</span><span class="menu-label">Cambiar colores</span></button>
     </nav>
@@ -2176,6 +2226,63 @@ function memoRetryRole(){
         </div>
       </div>
     </section>
+
+<section id="cashCount" class="view">
+  <div class="generic-card cash-card">
+    <div class="cash-header">
+      <div><h2>Corte de efectivo</h2><p>Cuenta los billetes antes de llevar el dinero al banco.</p></div>
+    </div>
+    <div id="cashLockPanel" class="cash-lock-panel">
+      <label for="cashAdminKey">Clave de administrador</label>
+      <div class="cash-key-row">
+        <input id="cashAdminKey" type="password" autocomplete="off" placeholder="Clave de administrador" onkeydown="if(event.key==='Enter'){event.preventDefault();cashUnlock()}">
+        <button id="cashUnlockButton" class="btn green" type="button" onclick="cashUnlock()">Abrir tabulador</button>
+      </div>
+      <small>Usa la misma clave que utilizas para las funciones de administración.</small>
+    </div>
+    <div id="cashStatus" class="cash-status" role="status" aria-live="polite"></div>
+    <div id="cashUnlocked" hidden>
+      <div class="cash-date-bar">
+        <div><label for="cashDate">Fecha del conteo</label><input id="cashDate" type="date" min="2000-01-01" onchange="cashChangeDate(this.value)"></div>
+        <div class="cash-date-actions">
+          <button type="button" class="btn light" onclick="cashChangeDate(localToday())">Hoy</button>
+          <button type="button" class="btn light" onclick="cashReload()">Actualizar</button>
+          <button type="button" class="btn light" onclick="cashClose()">Bloquear</button>
+        </div>
+      </div>
+      <div class="cash-layout">
+        <section class="cash-count-panel" aria-labelledby="cashTabTitle">
+          <div class="cash-section-title"><h3 id="cashTabTitle">Tabulador de billetes</h3><span id="cashRecordStatus"></span></div>
+          <div class="cash-total-hero">
+            <span>Total a depositar</span>
+            <strong id="cashDraftTotal">$0.00</strong>
+            <small><span id="cashDraftBillCount">0</span> billetes</small>
+          </div>
+          <div class="cash-denom-labels" aria-hidden="true"><span>Billete</span><span>Cantidad</span><span>Subtotal</span></div>
+          <div id="cashDenominationRows"></div>
+          <label for="cashNote">Nota o referencia (opcional)</label>
+          <input id="cashNote" type="text" maxlength="500" placeholder="Ej. Depósito de la ruta" oninput="cashRenderDraft()">
+          <div class="cash-form-actions">
+            <button id="cashRestoreButton" type="button" class="btn light" onclick="cashRestore()">Restablecer</button>
+            <button id="cashSaveButton" type="button" class="btn green" onclick="cashSave()">Guardar conteo</button>
+          </div>
+        </section>
+        <section class="cash-cut-panel" aria-labelledby="cashCutTitle">
+          <div class="cash-section-title"><h3 id="cashCutTitle">Corte lunes + martes</h3></div>
+          <p id="cashWeekLabel" class="cash-small"></p>
+          <div class="cash-cut-day"><div><strong>Lunes</strong><small id="cashMondayDate"></small></div><b id="cashMondayTotal">—</b></div>
+          <div class="cash-cut-day"><div><strong>Martes</strong><small id="cashTuesdayDate"></small></div><b id="cashTuesdayTotal">—</b></div>
+          <div class="cash-cut-total"><span>Total del corte</span><strong id="cashWeekTotal">$0.00</strong><small id="cashWeekStatus">Sin conteos guardados</small></div>
+          <p class="cash-small">Cuenta el efectivo de cada día por separado. El corte suma solo lunes y martes guardados; no modifica ventas ni confirma depósitos.</p>
+        </section>
+      </div>
+      <section class="cash-history-panel" aria-labelledby="cashHistoryTitle">
+        <div class="cash-section-title"><div><h3 id="cashHistoryTitle">Historial por fecha</h3><p class="cash-small" id="cashMonthLabel"></p></div><strong id="cashMonthTotal"></strong></div>
+        <div id="cashHistory"></div>
+      </section>
+    </div>
+  </div>
+</section>
 
     <section id="providers" class="view">
       <div class="generic-card">
@@ -2761,6 +2868,7 @@ function enterAppMode(mode){
   }
 }
 function changeAppMode(){
+  if(document.getElementById('cashCount').classList.contains('active')&&!cashBeforeLeave())return;
   adminCloseMenu(false);
   try{gpsLeavePadrino();routeAdminClear();}catch(e){console.error('GPS:',e.message);}
   const key=memoById('openingAdminKey');
@@ -2903,6 +3011,9 @@ document.addEventListener('keydown',event=>{
 window.addEventListener('resize',()=>{if(window.innerWidth>=600)adminCloseMenu(false);});
 
 function showView(id){
+  if(id==='cashCount'&&!document.body.classList.contains('admin-mode'))return;
+  const cashPrevious=document.querySelector('.view.active');
+  if(cashPrevious&&cashPrevious.id==='cashCount'&&id!=='cashCount'&&!cashBeforeLeave())return;
   if(document.body.classList.contains('padrino-mode') && id!=='sales')return;
   if(id==='sales'&&!document.body.classList.contains('padrino-mode'))return;
   const previous=document.querySelector('.view.active');
@@ -2934,6 +3045,7 @@ function showView(id){
   if(id==='products')renderProviderPricing();
   if(id==='closeDay')renderCloseDay();
   if(id==='gpsReview')routeAdminEnter();
+  if(id==='cashCount')cashEnter();
   if(document.body.classList.contains('admin-mode')&&previous&&previous.id!==id)window.scrollTo(0,0);
 }
 function openNewOrder(){
@@ -5388,6 +5500,211 @@ function cashCollectedOn(date){
   },0);
   return (initialCents+datedPaymentsCents)/100;
 }
+// Tabulador: registro administrativo por fecha, separado de ventas y cobranza.
+const CASH_DENOMINATIONS=[1000,500,200,100,50,20];
+let cashState={unlocked:false,busy:false,rows:[],date:'',record:null,attempt:null};
+function cashAdminMode(){return document.body.classList.contains('admin-mode');}
+function cashValidDate(date){
+  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;
+  const d=new Date(date+'T12:00:00Z');
+  return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===date&&date>='2000-01-01'&&date<=localToday();
+}
+function cashWeekDates(date){
+  const d=new Date(date+'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));
+  const monday=d.toISOString().slice(0,10);
+  d.setUTCDate(d.getUTCDate()+1);
+  return {monday,tuesday:d.toISOString().slice(0,10)};
+}
+function cashSummarize(counts){
+  return CASH_DENOMINATIONS.reduce((t,bill)=>({total:t.total+bill*counts[bill],quantity:t.quantity+counts[bill]}),{total:0,quantity:0});
+}
+function cashBlankCounts(){return Object.fromEntries(CASH_DENOMINATIONS.map(b=>[b,0]));}
+function cashStatus(message,error=false){
+  const el=memoById('cashStatus');el.textContent=message||'';el.classList.toggle('cash-error',!!error);
+}
+function cashBuildRows(){
+  const box=memoById('cashDenominationRows');
+  if(box.children.length)return;
+  box.innerHTML=CASH_DENOMINATIONS.map(b=>`<div class="cash-denom-row"><label for="cashBill${b}">$${b.toLocaleString('es-MX')}</label><input id="cashBill${b}" type="number" inputmode="numeric" step="1" min="0" max="1000000" placeholder="0" aria-label="Cantidad de billetes de ${b} pesos" oninput="cashRenderDraft()" onfocus="this.select()"><output id="cashSubtotal${b}" for="cashBill${b}">$0.00</output></div>`).join('');
+}
+function cashReadDraft(){
+  const counts={};
+  for(const b of CASH_DENOMINATIONS){
+    const el=memoById('cashBill'+b),raw=el.value;
+    if(el.validity&&el.validity.badInput)throw Error('Escribe cantidades enteras de billetes.');
+    const n=raw===''?0:Number(raw);
+    if(!Number.isSafeInteger(n)||n<0||n>1000000)throw Error('Revisa las cantidades: solo números enteros no negativos.');
+    counts[b]=n;
+  }
+  return {counts,note:memoById('cashNote').value.trim()};
+}
+function cashDirty(){
+  if(!cashState.unlocked||!cashState.date)return false;
+  try{
+    const draft=cashReadDraft(),old=cashState.record||{counts:cashBlankCounts(),note:''};
+    return draft.note!==old.note||CASH_DENOMINATIONS.some(b=>draft.counts[b]!==old.counts[b]);
+  }catch(e){return true;}
+}
+function cashRenderDraft(){
+  let invalid=false,total=0,quantity=0;
+  for(const b of CASH_DENOMINATIONS){
+    const el=memoById('cashBill'+b);if(!el)return;
+    const n=el.value===''?0:Number(el.value);
+    const good=!(el.validity&&el.validity.badInput)&&Number.isSafeInteger(n)&&n>=0&&n<=1000000;
+    const sub=memoById('cashSubtotal'+b);sub.textContent=good?money(n*b):'—';
+    el.setAttribute('aria-invalid',good?'false':'true');
+    if(good){total+=n*b;quantity+=n;}else invalid=true;
+  }
+  memoById('cashDraftTotal').textContent=invalid?'—':money(total);
+  memoById('cashDraftBillCount').textContent=invalid?'—':String(quantity);
+  memoById('cashSaveButton').disabled=cashState.busy||!cashState.unlocked||invalid;
+  const label=memoById('cashRecordStatus');
+  if(cashState.record)label.textContent=cashDirty()?'Cambios sin guardar':'Conteo guardado';
+  else label.textContent='Nuevo conteo';
+  memoById('cashSaveButton').textContent=cashState.busy?'Espera…':cashState.record?'Actualizar conteo':'Guardar conteo';
+}
+function cashSetBusy(value){
+  cashState.busy=value;
+  for(const id of ['cashAdminKey','cashUnlockButton','cashDate','cashNote','cashRestoreButton']){
+    const el=memoById(id);if(el)el.disabled=value;
+  }
+  memoById('cashCount').querySelectorAll('.cash-denom-row input,.cash-date-actions button,#cashHistory button').forEach(el=>el.disabled=value);
+  if(memoById('cashBill20'))cashRenderDraft();
+}
+function cashRenderCut(){
+  const week=cashWeekDates(cashState.date),m=cashState.rows.find(r=>r.date===week.monday),t=cashState.rows.find(r=>r.date===week.tuesday);
+  memoById('cashWeekLabel').textContent=longDate(week.monday)+' al '+longDate(week.tuesday);
+  memoById('cashMondayDate').textContent=longDate(week.monday);
+  memoById('cashTuesdayDate').textContent=longDate(week.tuesday);
+  memoById('cashMondayTotal').textContent=m?money(m.total):'Sin conteo';
+  memoById('cashTuesdayTotal').textContent=t?money(t.total):'Sin conteo';
+  memoById('cashWeekTotal').textContent=money(Number(m?m.total:0)+Number(t?t.total:0));
+  memoById('cashWeekStatus').textContent=m&&t?'Corte completo · 2 de 2 días':m||t?'Corte parcial · falta '+(m?'martes':'lunes'):'Sin conteos guardados';
+}
+function cashRenderHistory(){
+  const month=cashState.date.slice(0,7),rows=cashState.rows.filter(r=>r.date.slice(0,7)===month).sort((a,b)=>b.date.localeCompare(a.date));
+  memoById('cashMonthLabel').textContent=new Date(month+'-01T12:00:00Z').toLocaleDateString('es-MX',{month:'long',year:'numeric',timeZone:'UTC'})+' · '+rows.length+' conteo'+(rows.length===1?'':'s');
+  memoById('cashMonthTotal').textContent='Total del mes: '+money(rows.reduce((s,r)=>s+Number(r.total),0));
+  memoById('cashHistory').innerHTML=rows.map(r=>{
+    const count=cashSummarize(r.counts).quantity;
+    const dateLabel=new Date(r.date+'T12:00:00Z').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+    return `<div class="cash-history-row"><div><strong>${htmlSafe(dateLabel)}</strong><small>${count} billetes${r.note?' · '+htmlSafe(r.note):''}</small></div><div class="cash-history-money">${money(r.total)}</div><button type="button" class="btn light" onclick="cashChangeDate('${htmlSafe(r.date)}')" ${cashState.busy?'disabled':''}>Ver / editar</button></div>`;
+  }).join('')||'<p class="cash-small">No hay conteos guardados en este mes.</p>';
+}
+function cashApplyRows(rows,date){
+  cashState.rows=rows;
+  cashState.date=date;
+  cashState.record=rows.find(r=>r.date===date)||null;
+  cashState.unlocked=true;
+  cashState.attempt=null;
+  memoById('cashDate').value=date;
+  memoById('cashLockPanel').hidden=true;
+  memoById('cashUnlocked').hidden=false;
+  for(const b of CASH_DENOMINATIONS)memoById('cashBill'+b).value=cashState.record?String(cashState.record.counts[b]):'';
+  memoById('cashNote').value=cashState.record?cashState.record.note:'';
+  cashRenderDraft();cashRenderCut();cashRenderHistory();
+}
+async function cashApi(action,payload){
+  const controller=typeof AbortController==='function'?new AbortController():null;
+  const timer=setTimeout(()=>{if(controller)controller.abort();},18000);
+  try{
+    const res=await fetch('/api/data',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+      body:JSON.stringify({action,...payload,adminKey:memoById('cashAdminKey').value}),signal:controller?controller.signal:undefined});
+    const d=await res.json().catch(()=>null);
+    if(!res.ok||!d||d.ok!==true){
+      const e=Error(d&&d.error||'No se recibió confirmación del servidor.');e.rejected=!!(d&&d.rejected);e.conflict=!!(d&&d.conflict);throw e;
+    }
+    return d;
+  }finally{clearTimeout(timer);}
+}
+function cashEnter(){
+  if(!cashAdminMode())return;
+  cashBuildRows();
+  memoById('cashDate').max=localToday();
+  if(!cashState.unlocked)memoById('cashDate').value=localToday();
+}
+function cashDiscardAllowed(){
+  if(cashState.busy){alert('Espera a que termine la operación.');return false;}
+  if(cashState.attempt)return confirm('El último guardado no está confirmado. Se consultará Neon al volver a abrir. ¿Continuar?');
+  return !cashDirty()||confirm('Hay cambios sin guardar en el conteo. ¿Descartarlos?');
+}
+function cashLock(){
+  cashState={unlocked:false,busy:false,rows:[],date:'',record:null,attempt:null};
+  memoById('cashAdminKey').value='';
+  memoById('cashLockPanel').hidden=false;
+  memoById('cashUnlocked').hidden=true;
+  memoById('cashDate').value=localToday();
+  memoById('cashHistory').innerHTML='';
+  for(const id of ['cashMonthLabel','cashMonthTotal','cashWeekLabel','cashMondayDate','cashTuesdayDate','cashMondayTotal','cashTuesdayTotal','cashWeekTotal','cashWeekStatus'])memoById(id).textContent='';
+  memoById('cashNote').value='';
+  for(const b of CASH_DENOMINATIONS){const el=memoById('cashBill'+b);if(el)el.value='';}
+  cashStatus('');cashSetBusy(false);
+}
+function cashClose(){if(cashDiscardAllowed())cashLock();}
+function cashBeforeLeave(){
+  if(!cashDiscardAllowed())return false;
+  cashLock();return true;
+}
+async function cashLoad(date){
+  if(!cashAdminMode()||cashState.busy)return;
+  memoById('cashDate').max=localToday();
+  if(!cashValidDate(date)){cashStatus('Selecciona una fecha válida, no posterior a hoy.',true);memoById('cashDate').value=cashState.date||localToday();return;}
+  const oldDate=cashState.date;
+  if(!memoById('cashAdminKey').value){cashStatus('Escribe la clave de administrador.',true);return;}
+  cashSetBusy(true);cashStatus('Consultando conteos en Neon…');
+  try{
+    const d=await cashApi('listCashCounts',{date});
+    if(!Array.isArray(d.counts))throw Error('No se pudo cargar el historial.');
+    cashApplyRows(d.counts,date);cashStatus('');
+  }catch(e){cashStatus(e.message,true);memoById('cashDate').value=oldDate||localToday();}
+  finally{cashSetBusy(false);}
+}
+function cashUnlock(){cashEnter();return cashLoad(memoById('cashDate').value||localToday());}
+function cashChangeDate(date){
+  if(!cashState.unlocked)return;
+  if(date===cashState.date){memoById('cashDate').value=date;return;}
+  if(!cashDiscardAllowed()){memoById('cashDate').value=cashState.date;return;}
+  return cashLoad(date);
+}
+function cashReload(){if(cashState.unlocked&&cashDiscardAllowed())return cashLoad(cashState.date);}
+function cashRestore(){
+  if(!cashState.unlocked||!cashDiscardAllowed())return;
+  if(cashState.attempt)return cashLoad(cashState.date);
+  cashApplyRows(cashState.rows,cashState.date);cashStatus('');
+}
+async function cashSave(){
+  if(!cashAdminMode()||!cashState.unlocked||cashState.busy)return;
+  let draft;
+  try{draft=cashReadDraft();}catch(e){cashStatus(e.message,true);return;}
+  if(cashState.record&&!cashDirty()&&!cashState.attempt){cashStatus('El conteo ya está guardado.');return;}
+  const expectedRevision=cashState.record?cashState.record.revision:0;
+  const signature=JSON.stringify({date:cashState.date,expectedRevision,...draft});
+  if(!cashState.attempt||cashState.attempt.signature!==signature){
+    if(cashState.record&&!confirm('¿Actualizar este conteo? El corte usará el nuevo importe y se conservará la revisión anterior.'))return;
+    if(!cashState.record&&cashSummarize(draft.counts).total===0&&!confirm('¿Guardar un conteo de $0.00 para esta fecha?'))return;
+    cashState.attempt={signature,requestId:uuidForVisit()};
+  }
+  const payload={date:cashState.date,expectedRevision,counts:draft.counts,note:draft.note,requestId:cashState.attempt.requestId};
+  cashSetBusy(true);cashStatus('Guardando conteo…');
+  try{
+    const d=await cashApi('saveCashCount',payload);
+    if(!d.count||d.count.date!==payload.date||Number(d.count.revision)!==expectedRevision+1)throw Error('No se pudo confirmar el conteo.');
+    const rows=cashState.rows.filter(r=>r.date!==d.count.date).concat(d.count);
+    cashApplyRows(rows,payload.date);
+    // Al reintentar tras perder la conexión, la revisión confirmada podría
+    // haber sido seguida por otra edición desde otro dispositivo.
+    try{
+      const fresh=await cashApi('listCashCounts',{date:payload.date});
+      if(Array.isArray(fresh.counts))cashApplyRows(fresh.counts,payload.date);
+      cashStatus('Conteo guardado. Corte e historial actualizados.');
+    }catch(e){cashStatus('Conteo guardado en Neon. Actualiza el historial cuando vuelva la conexión.');}
+  }catch(e){
+    if(e.rejected){cashState.attempt=null;cashStatus(e.message,true);}
+    else cashStatus('No se recibió confirmación. Pulsa Guardar nuevamente o Actualizar para verificar; no registres el mismo dinero otra vez.',true);
+  }finally{cashSetBusy(false);}
+}
+
 function renderCloseDay(){
   if(!closeDayDate.value)closeDayDate.value=localToday();
   const date=closeDayDate.value;
@@ -6162,6 +6479,7 @@ function refreshJoyaDay(){
   const current=localToday(),previous=joyaDisplayedDay;
   if(current===previous)return;
   joyaDisplayedDay=current;
+  memoById('cashDate').max=current;
   const saleHasDraft=routeSaleHasDraft();
   const route=memoById('padrinoRouteSelect');
   if(route&&route.dataset.manual!=='true'&&!saleHasDraft){route.dataset.initialized='';setPadrinoDefaultRoute();if(isPadrinoMode())renderSaleClientPicker();}
