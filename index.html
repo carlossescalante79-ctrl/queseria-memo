@@ -2638,6 +2638,7 @@ function memoRetryRole(){
   <p id="ticketFileStatus" class="ticket-phone-note" role="status" aria-live="polite">Primero guarda el PDF; después podrás compartir el archivo por WhatsApp.</p>
   <div class="ticket-actions">
     <button id="ticketDownloadAgain" type="button" class="btn light" onclick="downloadJoyaTicket()" hidden>Volver a descargar el PDF</button>
+    <button type="button" class="btn light" onclick="copyJoyaTicketGreeting()">Copiar mensaje</button>
   </div>
 </dialog>
 
@@ -4280,19 +4281,25 @@ function receiptMessage(t){
     else if(t.oldBalance>0)lines.push('*Cuenta liquidada: '+money(0)+'*');
     else lines.push('*Pagado en su totalidad*');
   }
-  lines.push('','¡Gracias por tu preferencia!');
+  lines.push('','¡Gracias por su preferencia!');
   return lines.join('\n');
 }
 function joyaTicketTitle(t){
   return t.corrected?'Comprobante corregido':t.type==='legacy'||t.items.length?'Comprobante de venta':'Comprobante de abono';
 }
-function joyaTicketFilename(t){
-  const saleDate=safeDateOnly(t.date);
-  const date=saleDate?saleDate.split('-').reverse().join('-'):todayFilename().match(/\d{2}-\d{2}-\d{4}/)[0];
-  const name=String(t.clientName||'Cliente').replace(/[\\/:*?"<>|\x00-\x1f]/g,' ').trim().slice(0,70)||'Cliente';
-  return 'Ticket JoYa - '+name+' - '+date+(t.saleId?' - '+t.saleId:'')+'.pdf';
+function joyaTicketFilename(t, sentDate=localToday()){
+  // Fecha de emisión/envío, no la fecha histórica de la venta.
+  const date=sentDate.split('-').reverse().join('-');
+  const name=String(t.clientName||'Cliente').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/[^A-Za-z0-9 ._-]/g,' ').replace(/\s+/g,' ').trim().slice(0,70).trim()||'Cliente';
+  return 'JoYa - '+name+' - '+date+'.pdf';
 }
-function joyaTicketPdf(t){
+function joyaTicketShareMessage(t, sentDate=localToday()){
+  const name=String(t.clientName||'').replace(/\s+/g,' ').trim();
+  const date=sentDate.split('-').reverse().join('/');
+  return (name?'Hola, '+name+'.':'Hola.')+'\nLe compartimos su comprobante de JoYa.\nFecha de envío: '+date+'\n¡Gracias por su preferencia!';
+}
+function joyaTicketPdf(t,sentDate=localToday()){
   if(!t)throw Error('Selecciona un comprobante guardado.');
   if(!window.jspdf||!window.jspdf.jsPDF)throw Error('No está disponible el generador de PDF. Revisa la conexión e inténtalo de nuevo.');
   const logo=memoById('joyaLogoSource');
@@ -4302,6 +4309,7 @@ function joyaTicketPdf(t){
   logoCanvas.getContext('2d').drawImage(logo,0,0,420,420);
   const png=logoCanvas.toDataURL('image/png');
   const pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a5',compress:true});
+  pdf.setProperties({title:joyaTicketFilename(t,sentDate).replace(/\.pdf$/i,''),author:'JoYa',subject:'Comprobante de '+String(t.clientName||'Cliente')});
   const w=148,h=210,m=11,green=[15,77,47],dark=[36,35,31],gold=[219,162,22];
   let y=0;
   function header(){
@@ -4359,7 +4367,7 @@ function downloadJoyaTicket(){
   if(ticketFileSharing||!activeSaleTicket)return false;
   try{
     const t=activeSaleTicket;
-    if(ticketFileState.target!==t||!ticketFileState.blob)ticketFileState=prepareJoyaTicketFile(t);
+    if(ticketFileState.target!==t||!ticketFileState.blob||ticketFileState.sentDate!==localToday())ticketFileState=prepareJoyaTicketFile(t);
     const state=ticketFileState;
     if(!state.blob)throw Error(state.error||'No se pudo generar el PDF.');
     saveJoyaTicketFile(state.blob,state.filename||joyaTicketFilename(t));
@@ -4395,10 +4403,9 @@ function prepareJoyaTicketFile(t){
   const state={target:t,blob:null,file:null,filename:'',pending:false,error:'',downloadRequested:false};
   if(!t)return state;
   try{
-    state.blob=joyaTicketPdf(t);
-    // Simple ASCII filename for compatibility with old Android receivers.
-    state.filename=joyaTicketFilename(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 ._-]/g,'_');
-    if(!/\.pdf$/i.test(state.filename))state.filename+='.pdf';
+    state.sentDate=localToday();
+    state.filename=joyaTicketFilename(t,state.sentDate);
+    state.blob=joyaTicketPdf(t,state.sentDate);
     if(typeof File==='function')state.file=new File([state.blob],state.filename,{type:'application/pdf'});
   }catch(e){state.error=e.message||'No se pudo generar el PDF.';}
   return state;
@@ -4418,7 +4425,7 @@ function queueJoyaTicketFile(t){
 async function shareJoyaTicket(){
   if(ticketFileSharing||!activeSaleTicket)return;
   if(ticketFileState.pending)return;
-  if(!ticketFileState.downloadRequested||ticketFileState.target!==activeSaleTicket){
+  if(!ticketFileState.downloadRequested||ticketFileState.target!==activeSaleTicket||ticketFileState.sentDate!==localToday()){
     // First tap requests a regular local download. Do not enter native share
     // yet: Chrome may still be showing its download confirmation.
     downloadJoyaTicket();
@@ -4432,17 +4439,16 @@ async function shareJoyaTicket(){
   if(typeof navigator.share!=='function'){
     setTicketFileStatus('Este navegador no tiene la función Compartir. Abre JoYa en Chrome actualizado, desactiva Sitio de escritorio y verifica que WhatsApp esté instalado. No se confirmó el envío.',true);return;
   }
-  // canShare() is optional, as in the workshop app. If it says false or
-  // is absent, the native request still gets one chance to accept the real
-  // file. No title, URL or text is supplied, so an unsupported file share
-  // cannot silently turn into a text-only share.
+  // The real PDF remains an attachment. Also supply its human-readable
+  // title and courtesy caption for WhatsApp; do not include a URL.
+  // Android/share receivers may override the actual filename or omit captions.
   let advisory=null;
   try{if(typeof navigator.canShare==='function')advisory=navigator.canShare({files:[file]});}catch(e){}
   ticketFileSharing=true;updateTicketFileButton();
   try{
     // Invoke immediately from the button tap; no await before this call.
-    await navigator.share({files:[file]});
-    setTicketFileStatus('Se entregó el PDF al menú Compartir. Termina el envío en WhatsApp y verifica que el destinatario lo recibió.');
+    await navigator.share({files:[file],title:file.name,text:joyaTicketShareMessage(activeSaleTicket,ticketFileState.sentDate)});
+    setTicketFileStatus('Se entregó el PDF con su mensaje al menú Compartir. Revisa el archivo y el mensaje en WhatsApp antes de enviarlos.');
   }catch(e){
     if(memoProp(e,'name')==='AbortError'){
       setTicketFileStatus('Envío cancelado. Puedes volver a compartir el PDF.');
@@ -4453,6 +4459,17 @@ async function shareJoyaTicket(){
     }
   }finally{
     ticketFileSharing=false;updateTicketFileButton();
+  }
+}
+async function copyJoyaTicketGreeting(){
+  if(!activeSaleTicket)return;
+  const message=joyaTicketShareMessage(activeSaleTicket);
+  try{
+    await navigator.clipboard.writeText(message);
+    toast('Mensaje copiado');
+  }catch(e){
+    // No access to clipboard on some mobile browsers; keep caption accessible.
+    window.prompt('Copia el mensaje para WhatsApp:',message);
   }
 }
 function normalizeTicketPhone(value){
