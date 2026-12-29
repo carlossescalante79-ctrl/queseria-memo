@@ -1,4 +1,4 @@
-/* JoYa shell offline. Actualización tablet y edición de clientes v8; conserva datos locales. */
+/* JoYa shell offline. Inicio compacto v9; conserva datos locales. */
 const CACHE='joya-shell-offline-v1';
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
@@ -19,7 +19,7 @@ self.addEventListener('fetch',event=>{
     let timer;
     const controller=new AbortController();
     try{
-      const response=await Promise.race([fetch(event.request,{signal:controller.signal}),new Promise((resolve,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('Sin conexión'));},6000);})]);
+      const response=await Promise.race([fetch(event.request,{signal:controller.signal,cache:'no-store'}),new Promise((resolve,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('Sin conexión'));},6000);})]);
       if(response.ok&&response.headers.get('content-type')?.includes('text/html')){
         await cache.put('/',response.clone());return response;
       }
