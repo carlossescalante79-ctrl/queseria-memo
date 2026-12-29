@@ -90,7 +90,7 @@ async function findProvider(name){const r=await sql`SELECT id FROM providers WHE
 async function ensureClient(name,route=''){
   let r=await sql`SELECT id FROM clients WHERE lower(name)=lower(${name}) LIMIT 1`;
   if(r[0]) return Number(r[0].id);
-  const valid=['monday','tuesday'].includes(route)?route:null;
+  const valid=['monday','tuesday','general'].includes(route)?route:null;
   r=await sql`INSERT INTO clients(name,route) VALUES(${name},${valid}) RETURNING id`;
   return Number(r[0].id);
 }
@@ -283,16 +283,16 @@ export default async function handler(req,res){
 
     if(a==='createClient'){
       const name=String(b.name||'').trim(); if(!name) throw new Error('El nombre es obligatorio.');
-      const route=['monday','tuesday'].includes(b.route)?b.route:null;
+      const route=['monday','tuesday','general'].includes(b.route)?b.route:null;
       const e=await sql`SELECT id FROM clients WHERE lower(name)=lower(${name}) LIMIT 1`;
       if(e[0]) throw new Error('Ese cliente ya está registrado.');
       const r=await sql`INSERT INTO clients(name,phone,route,address) VALUES(${name},${String(b.phone||'')},${route},${String(b.address||'').trim().slice(0,1000)}) RETURNING id`;
       return res.status(200).json({ok:true,id:Number(r[0].id)});
     }
     if(a==='updateClient'){await sql`UPDATE clients SET phone=${String(b.phone||'')},updated_at=NOW() WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
-    if(a==='updateClientRoute'){const route=['monday','tuesday'].includes(b.route)?b.route:null;await sql`UPDATE clients SET route=${route},updated_at=NOW() WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
+    if(a==='updateClientRoute'){const route=['monday','tuesday','general'].includes(b.route)?b.route:null;await sql`UPDATE clients SET route=${route},updated_at=NOW() WHERE id=${Number(b.id)}`;return res.status(200).json({ok:true})}
     if(a==='updateClientProfile'){
-      const id=Number(b.id),name=String(b.name||'').trim(),phone=String(b.phone||''),route=['monday','tuesday'].includes(b.route)?b.route:null;
+      const id=Number(b.id),name=String(b.name||'').trim(),phone=String(b.phone||''),route=['monday','tuesday','general'].includes(b.route)?b.route:null;
       if(!id||!name) throw new Error('Datos de cliente inválidos.');
       const old=await sql`SELECT name FROM clients WHERE id=${id} LIMIT 1`;
       if(!old[0]) throw new Error('Cliente no encontrado.');
