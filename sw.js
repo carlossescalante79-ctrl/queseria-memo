@@ -1,4 +1,4 @@
-/* JoYa shell offline. PDF con nombre, fecha y mensaje v14; conserva datos locales. */
+/* JoYa shell offline. captura por código y producto predictivo v15; conserva datos locales. */
 const CACHE='joya-shell-offline-v1';
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{

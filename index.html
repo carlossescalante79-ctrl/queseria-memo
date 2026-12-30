@@ -1713,6 +1713,73 @@ html.joya-choosing body>#pdfSource{
 }
 
 </style>
+<style>
+
+/* JoYa | Captura rápida de productos en venta. */
+#saleProductsBlock .sale-products-editor{overflow:visible;container-type:inline-size}
+#saleProductsBlock .sale-products-table{min-width:0;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0}
+#saleProductsBlock .sale-products-table th{padding:9px 6px;text-align:left;white-space:normal}
+#saleProductsBlock .sale-products-table th:first-child{border-radius:11px 0 0 0}
+#saleProductsBlock .sale-products-table th:last-child{border-radius:0 11px 0 0}
+#saleProductsBlock .sale-products-table td{padding:7px 5px;vertical-align:top;min-width:0}
+#saleProductsBlock .sale-products-table tr:last-child td{border-bottom:0}
+#saleProductsBlock .sale-code-column{width:13%}
+#saleProductsBlock .sale-name-column{width:35%}
+#saleProductsBlock .sale-qty-column{width:15%}
+#saleProductsBlock .sale-price-column{width:17%}
+#saleProductsBlock .sale-sub-column{width:14%}
+#saleProductsBlock .sale-remove-column{width:6%}
+#saleProductsBlock .sale-products-table input{width:100%;min-width:0;max-width:100%;font-size:16px;padding:11px 8px;min-height:45px;box-sizing:border-box}
+#saleProductsBlock .sale-row-code{font-weight:750;text-align:center}
+#saleProductsBlock .sale-row-product{font-weight:650}
+#saleProductsBlock .sale-row-sub{font-weight:800;overflow-wrap:anywhere;line-height:1.3;padding-top:19px}
+#saleProductsBlock .sale-row-remove button{min-width:30px;min-height:42px;padding:5px;font-size:22px}
+#saleProductsBlock .sale-field-label{display:none}
+#saleProductsBlock .sale-code-error{display:block;font-size:11px;line-height:1.3;color:#a33b35;margin-top:4px;overflow-wrap:anywhere}
+#saleProductsBlock .sale-code-error[hidden],#saleProductsBlock .sale-product-options[hidden]{display:none!important}
+#saleProductsBlock .sale-product-picker{position:relative;min-width:0}
+#saleProductsBlock .sale-product-options{display:flex;flex-direction:column;position:relative;z-index:4;border:1px solid var(--line);border-radius:10px;background:var(--white);margin-top:5px;max-height:246px;overflow-y:auto;box-shadow:0 6px 14px #00000014;overscroll-behavior:contain}
+#saleProductsBlock .sale-product-choice{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;min-height:49px;padding:10px 11px;background:var(--white);color:var(--text);border:0;border-bottom:1px solid var(--line);font:inherit;cursor:pointer;overflow-wrap:anywhere}
+#saleProductsBlock .sale-product-choice:last-child{border-bottom:0}
+#saleProductsBlock .sale-product-choice strong{font-size:15px;line-height:1.3;font-weight:750}
+#saleProductsBlock .sale-product-choice small,#saleProductsBlock .sale-product-empty{font-size:12px;color:var(--muted);line-height:1.4}
+#saleProductsBlock .sale-product-choice.active,#saleProductsBlock .sale-product-choice:focus-visible,#saleProductsBlock .sale-product-choice:hover{background:var(--cream);outline:2px solid var(--green);outline-offset:-2px}
+#saleProductsBlock .sale-product-empty{padding:10px}
+#saleProductsBlock .sale-product-choice.manual{color:var(--green)}
+.sale-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+@container (max-width:760px){
+  #saleProductsBlock .sale-products-table,#saleProductsBlock .sale-products-table tbody{display:block;width:100%;min-width:0}
+  #saleProductsBlock .sale-products-table thead,#saleProductsBlock .sale-products-table colgroup{display:none}
+  #saleProductsBlock .sale-products-table tr{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.05fr) minmax(0,1.15fr) 36px;gap:8px;padding:10px;border-bottom:1px solid var(--line)}
+  #saleProductsBlock .sale-products-table tr:last-child{border-bottom:0}
+  #saleProductsBlock .sale-products-table td{display:block;padding:0;border:0;min-width:0}
+  #saleProductsBlock .sale-code-cell{grid-column:1}
+  #saleProductsBlock .sale-product-cell{grid-column:2 / 5}
+  #saleProductsBlock .sale-qty-cell{grid-column:1}
+  #saleProductsBlock .sale-price-cell{grid-column:2}
+  #saleProductsBlock .sale-row-sub{grid-column:3;padding-top:0;align-self:start;font-size:15px}
+  #saleProductsBlock .sale-row-remove{grid-column:4;align-self:end}
+  #saleProductsBlock .sale-field-label{display:block;font-size:11px;font-weight:750;line-height:1.3;color:var(--muted);margin-bottom:5px}
+  #saleProductsBlock .sale-products-table input{padding:10px 6px}
+}
+@media(max-width:760px){
+  /* Fallback for browsers without container queries. */
+  #saleProductsBlock .sale-products-table,#saleProductsBlock .sale-products-table tbody{display:block;width:100%;min-width:0}
+  #saleProductsBlock .sale-products-table thead,#saleProductsBlock .sale-products-table colgroup{display:none}
+  #saleProductsBlock .sale-products-table tr{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.05fr) minmax(0,1.15fr) 36px;gap:8px;padding:10px;border-bottom:1px solid var(--line)}
+  #saleProductsBlock .sale-products-table tr:last-child{border-bottom:0}
+  #saleProductsBlock .sale-products-table td{display:block;padding:0;border:0;min-width:0}
+  #saleProductsBlock .sale-code-cell{grid-column:1}
+  #saleProductsBlock .sale-product-cell{grid-column:2 / 5}
+  #saleProductsBlock .sale-qty-cell{grid-column:1}
+  #saleProductsBlock .sale-price-cell{grid-column:2}
+  #saleProductsBlock .sale-row-sub{grid-column:3;padding-top:0;align-self:start;font-size:15px}
+  #saleProductsBlock .sale-row-remove{grid-column:4;align-self:end}
+  #saleProductsBlock .sale-field-label{display:block;font-size:11px;font-weight:750;line-height:1.3;color:var(--muted);margin-bottom:5px}
+  #saleProductsBlock .sale-products-table input{padding:10px 6px}
+}
+
+</style>
 </head>
 <body>
 <div class="role-gate" id="roleGate" aria-labelledby="roleGateTitle">
@@ -1998,27 +2065,28 @@ function memoRetryRole(){
           </div>
 
           <div id="saleProductsBlock">
-          <datalist id="saleProductsDatalist"></datalist>
 
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px">
             <h3 style="margin:0">Productos de la venta</h3>
           </div>
 
-          <div class="products-editor">
-            <table>
+          <div class="products-editor sale-products-editor">
+            <table class="sale-products-table">
+              <colgroup><col class="sale-code-column"><col class="sale-name-column"><col class="sale-qty-column"><col class="sale-price-column"><col class="sale-sub-column"><col class="sale-remove-column"></colgroup>
               <thead>
                 <tr>
+                  <th>Código</th>
                   <th>Producto</th>
                   <th>Cantidad</th>
-                  <th>Precio</th>
+                  <th>Precio unit.</th>
                   <th>Subtotal</th>
-                  <th></th>
+                  <th><span class="sale-visually-hidden">Quitar</span></th>
                 </tr>
               </thead>
               <tbody id="saleRows"></tbody>
             </table>
           </div>
-          <div class="add-product-bottom"><button class="btn light" type="button" onclick="addSaleRow()">+ Agregar producto</button></div>
+          <div class="add-product-bottom"><button class="btn light" type="button" onclick="addSaleRow('',1,'',true)">+ Agregar producto</button></div>
 
           </div>
 
@@ -3345,10 +3413,11 @@ function productSelectOptions(current='',edit=false){
   return options;
 }
 function renderSaleProductOptions(){
-  if(typeof saleProductsDatalist==='undefined') return;
-  saleProductsDatalist.innerHTML=sortedProducts()
-    .map(p=>`<option value="${htmlSafe(productDisplay(p))}">${htmlSafe(money(p.price))}/${unitOf(p.unit).toLowerCase()}</option>`)
-    .join('');
+  // El catálogo ya está en memoria (incluido el modo sin internet).
+  // Actualizar únicamente paneles abiertos, sin alterar precios negociados.
+  document.querySelectorAll('#saleRows tr').forEach(tr=>{
+    if(typeof tr.refreshSaleSuggestions==='function')tr.refreshSaleSuggestions();
+  });
 }
 function providerNameById(id){return memoProp((db.providers||[]).find(p=>Number(p.id)===Number(id)),'name')||'';}
 function catalogKey(providerId,productId){return String(providerId)+':'+String(productId);}
@@ -3516,7 +3585,7 @@ function matchingRouteClients(query){
 function routeSaleHasDraft(){
   return !!(automaticVisitSaving||offEditing||salePaidAmount.value!==''||saleNote.value.trim()||
     saleNewClient.value.trim()||(saleClientSelect.value==='__new__'&&saleClientSelect.dataset.newClientChosen==='true')||(saleClientSelect.value&&!['__new__','__none__'].includes(saleClientSelect.value))||
-    [...saleRows.querySelectorAll('.sale-row-product')].some(el=>el.value.trim()));
+    [...saleRows.querySelectorAll('.sale-row-product,.sale-row-code')].some(el=>el.value.trim()));
 }
 function changePadrinoRoute(){
   const select=memoById('padrinoRouteSelect'),previous=select.dataset.previousRoute||defaultRouteForDay(joyaWeekday());
@@ -4003,61 +4072,186 @@ async function shareDesignedPDF(){
 }
 
 
-function addSaleRow(product='',qty=1,price=''){
-  const tr=document.createElement('tr');
-  tr.innerHTML=`
-    <td>
-      <input class="sale-row-product" list="saleProductsDatalist" placeholder="Nombre o código" value="${htmlSafe(product)}">
-    </td>
-    <td><input class="sale-row-qty" type="number" min="0" step="0.001" value="${qty}"></td>
-    <td><input class="sale-row-price" type="number" min="0" step="0.01" placeholder="0.00" value="${price}"></td>
-    <td class="sale-row-sub">${money(0)}</td>
-    <td><button class="small-delete" onclick="this.closest('tr').remove();calcSaleTotal()">×</button></td>`;
-  saleRows.appendChild(tr);
-
-  const productInput=tr.querySelector('.sale-row-product');
-  const priceInput=tr.querySelector('.sale-row-price');
-
-  const initialMatch=findCatalogProduct(product);
-  setRowUnit(tr,memoProp(initialMatch,'unit'),'.sale-row-qty');
-  let selectedProductId=memoDefault(memoProp(initialMatch,'id'),null);
-  if(initialMatch){
-    productInput.value=productDisplay(initialMatch);
-    if(price==='')priceInput.value=memoDefault(initialMatch.price,0);
+let saleProductRowSequence=0;
+function saleProductByCode(value){
+  const raw=String(value||'').trim();
+  if(!/^#?\d+$/.test(raw))return null;
+  const code=raw.replace(/^#/,'').replace(/^0+(?=\d)/,'');
+  return db.products.find(p=>productCode(p)===code)||null;
+}
+function saleProductByName(value){
+  const q=normalizedProductText(value);
+  return q?db.products.find(p=>normalizedProductText(p.name)===q)||null:null;
+}
+function matchingSaleProducts(query){
+  const words=normalizedProductText(query).split(/\s+/).filter(Boolean);
+  if(!words.length)return [];
+  const matches=sortedProducts().filter(p=>words.every(w=>normalizedProductText(p.name).includes(w)));
+  const q=words.join(' ');
+  return matches.sort((a,b)=>Number(normalizedProductText(b.name).startsWith(q))-Number(normalizedProductText(a.name).startsWith(q)));
+}
+function saleRowResolved(tr){
+  const code=tr.querySelector('.sale-row-code').value.trim();
+  const name=tr.querySelector('.sale-row-product').value.trim();
+  if(!name)return null;
+  if(code){
+    const p=saleProductByCode(code);
+    if(p&&String(p.id)===tr.dataset.productId&&normalizedProductText(p.name)===normalizedProductText(name))return {name:p.name,unit:unitOf(p.unit),product:p};
+    return null;
   }
-
-  function applyBasePrice(){
-    const match=findCatalogProduct(productInput.value);
-    setRowUnit(tr,memoProp(match,'unit'),'.sale-row-qty');
-    if(match){
-      // No sobrescribir el precio que se negoció con este cliente al volver al campo.
-      if(match.id!==selectedProductId)priceInput.value=memoDefault(match.price,0);
-      selectedProductId=match.id;
-      productInput.value=productDisplay(match);
-    }else{
-      selectedProductId=null;
-    }
+  if(tr.dataset.manualProduct===name)return {name,unit:'KG',product:null};
+  return null;
+}
+function addSaleRow(product='',qty=1,price='',focusCode=false){
+  const tr=document.createElement('tr'),rowId='sale-product-'+(++saleProductRowSequence);
+  tr.innerHTML=`
+    <td class="sale-code-cell"><label class="sale-field-label" for="${rowId}-code">Código</label><input id="${rowId}-code" class="sale-row-code" type="text" inputmode="numeric" autocomplete="off" aria-label="Código del producto" placeholder="Ej. 12" aria-describedby="${rowId}-error"><small id="${rowId}-error" class="sale-code-error" role="status" hidden></small></td>
+    <td class="sale-product-cell"><label class="sale-field-label" for="${rowId}-name">Producto</label><div class="sale-product-picker"><input id="${rowId}-name" class="sale-row-product" type="text" autocomplete="off" placeholder="Escribe el producto" role="combobox" aria-label="Nombre del producto" aria-autocomplete="list" aria-expanded="false" aria-controls="${rowId}-options"><div id="${rowId}-options" class="sale-product-options" role="listbox" aria-label="Productos sugeridos" hidden></div></div></td>
+    <td class="sale-qty-cell"><label class="sale-field-label" for="${rowId}-qty">Cantidad</label><input id="${rowId}-qty" class="sale-row-qty" aria-label="Cantidad" type="number" inputmode="decimal" min="0" step="0.001" value="${htmlSafe(qty)}"></td>
+    <td class="sale-price-cell"><label class="sale-field-label" for="${rowId}-price">Precio unit.</label><input id="${rowId}-price" class="sale-row-price" aria-label="Precio unitario" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" value="${htmlSafe(price)}"></td>
+    <td class="sale-row-sub"><span class="sale-field-label">Subtotal</span><span class="sale-sub-value">${money(0)}</span></td>
+    <td class="sale-row-remove"><button class="small-delete" type="button" aria-label="Quitar producto" onclick="this.closest('tr').remove();calcSaleTotal()">×</button></td>`;
+  saleRows.appendChild(tr);
+  const codeInput=tr.querySelector('.sale-row-code'),nameInput=tr.querySelector('.sale-row-product'),
+    qtyInput=tr.querySelector('.sale-row-qty'),priceInput=tr.querySelector('.sale-row-price'),
+    panel=tr.querySelector('.sale-product-options'),picker=tr.querySelector('.sale-product-picker'),codeError=tr.querySelector('.sale-code-error');
+  let active=-1,suggestionProducts=[],manualChoice=false;
+  function setCodeError(text){
+    codeError.textContent=text;codeError.hidden=!text;
+    if(text)codeInput.setAttribute('aria-invalid','true');else codeInput.removeAttribute('aria-invalid');
+  }
+  function clearSelection(keepCode=false,keepName=false){
+    delete tr.dataset.productId;delete tr.dataset.manualProduct;
+    if(!keepCode)codeInput.value='';
+    if(!keepName)nameInput.value='';
+    priceInput.value='';
+    setRowUnit(tr,'KG','.sale-row-qty');qtyInput.inputMode='decimal';
     calcSaleTotal();
   }
-
-  productInput.addEventListener('change',applyBasePrice);
-  productInput.addEventListener('blur',applyBasePrice);
-  productInput.addEventListener('keydown',event=>{
-    if(event.key==='Enter'){event.preventDefault();applyBasePrice();tr.querySelector('.sale-row-qty').focus();}
+  function applyProduct(p,source='',keepPrice=false){
+    const same=tr.dataset.productId===String(p.id);
+    tr.dataset.productId=String(p.id);delete tr.dataset.manualProduct;
+    if(source!=='code')codeInput.value=productCode(p);
+    if(source!=='name-input')nameInput.value=p.name;
+    if(!keepPrice&&!same)priceInput.value=memoDefault(p.price,0);
+    setRowUnit(tr,p.unit,'.sale-row-qty');qtyInput.inputMode=unitOf(p.unit)==='PZA'?'numeric':'decimal';
+    setCodeError('');calcSaleTotal();
+  }
+  function applyManual(name,keepPrice=false){
+    delete tr.dataset.productId;tr.dataset.manualProduct=name;
+    codeInput.value='';nameInput.value=name;
+    if(!keepPrice)priceInput.value='';
+    setRowUnit(tr,'KG','.sale-row-qty');qtyInput.inputMode='decimal';
+    setCodeError('');calcSaleTotal();
+  }
+  function closeSuggestions(){
+    panel.hidden=true;active=-1;nameInput.setAttribute('aria-expanded','false');nameInput.removeAttribute('aria-activedescendant');
+  }
+  function renderSuggestions(){
+    const query=nameInput.value.trim();
+    if(!query){closeSuggestions();return;}
+    const matches=matchingSaleProducts(query);
+    suggestionProducts=matches.slice(0,8);
+    manualChoice=!matches.length&&!saleProductByName(query);
+    panel.innerHTML=suggestionProducts.map((p,i)=>
+      `<button type="button" class="sale-product-choice" id="${rowId}-option-${i}" role="option" aria-selected="false" data-index="${i}"><strong>${htmlSafe(p.name)}</strong><small>Cód. ${htmlSafe(productCode(p))} · ${htmlSafe(money(p.price))} / ${unitOf(p.unit)}</small></button>`).join('')+
+      (manualChoice?'<div class="sale-product-empty">Sin coincidencias en el catálogo.</div><button type="button" class="sale-product-choice manual" role="option" aria-selected="false" id="'+rowId+'-manual" data-index="manual"><strong>Usar nombre escrito</strong><small>Captura manual de precio</small></button>':'')+
+      (matches.length>8?'<div class="sale-product-empty">Escribe más letras para encontrar el producto.</div>':'');
+    panel.hidden=false;nameInput.setAttribute('aria-expanded','true');
+    active=-1;nameInput.removeAttribute('aria-activedescendant');
+    panel.querySelectorAll('.sale-product-choice').forEach(b=>b.addEventListener('click',()=>choose(b.dataset.index)));
+  }
+  function choose(index){
+    if(index==='manual'&&manualChoice)applyManual(nameInput.value.trim());
+    else{
+      const p=suggestionProducts[Number(index)];
+      if(!p)return;
+      applyProduct(p);
+    }
+    closeSuggestions();qtyInput.focus();qtyInput.select();
+  }
+  tr.refreshSaleSuggestions=()=>{if(!panel.hidden)renderSuggestions();};
+  tr.closeSaleSuggestions=closeSuggestions;
+  codeInput.addEventListener('input',()=>{
+    closeSuggestions();
+    const text=codeInput.value.trim(),p=saleProductByCode(text);
+    if(p){applyProduct(p,'code');return;}
+    clearSelection(true,false);
+    setCodeError(text?'Código no encontrado':'');
   });
-  tr.querySelector('.sale-row-qty').addEventListener('input',calcSaleTotal);
+  codeInput.addEventListener('blur',()=>{
+    const p=saleProductByCode(codeInput.value);
+    if(p&&tr.dataset.productId===String(p.id))codeInput.value=productCode(p);
+  });
+  codeInput.addEventListener('keydown',e=>{
+    if(e.key!=='Enter')return;
+    e.preventDefault();
+    const p=saleProductByCode(codeInput.value);
+    if(p){applyProduct(p);qtyInput.focus();qtyInput.select();}
+    else if(!codeInput.value.trim())nameInput.focus();
+    else setCodeError('Código no encontrado');
+  });
+  nameInput.addEventListener('input',()=>{
+    const text=nameInput.value.trim(),p=saleProductByName(text);
+    setCodeError('');
+    if(p)applyProduct(p,'name-input');
+    else clearSelection(false,true);
+    renderSuggestions();
+  });
+  nameInput.addEventListener('focus',()=>{
+    if(saleRowResolved(tr))nameInput.select();
+    else if(nameInput.value.trim())renderSuggestions();
+  });
+  nameInput.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){closeSuggestions();e.preventDefault();return;}
+    if(!['ArrowDown','ArrowUp','Enter'].includes(e.key))return;
+    if(panel.hidden&&e.key!=='Enter')renderSuggestions();
+    const choices=[...panel.querySelectorAll('.sale-product-choice')];
+    if(e.key==='Enter'){
+      e.preventDefault();
+      if(!panel.hidden&&active>=0&&choices[active])choose(choices[active].dataset.index);
+      else{
+        const exact=saleProductByName(nameInput.value);
+        if(exact){applyProduct(exact);closeSuggestions();qtyInput.focus();qtyInput.select();}
+        else if(!panel.hidden&&suggestionProducts.length===1)choose(0);
+        else if(saleRowResolved(tr)){closeSuggestions();qtyInput.focus();qtyInput.select();}
+      }
+      return;
+    }
+    if(!choices.length||panel.hidden)return;
+    e.preventDefault();
+    active=e.key==='ArrowDown'?Math.min(active+1,choices.length-1):Math.max(0,active<0?choices.length-1:active-1);
+    choices.forEach((b,i)=>{b.classList.toggle('active',i===active);b.setAttribute('aria-selected',String(i===active));});
+    nameInput.setAttribute('aria-activedescendant',choices[active].id);
+    choices[active].scrollIntoView({block:'nearest'});
+  });
+  picker.addEventListener('focusout',e=>{if(e.relatedTarget&&!picker.contains(e.relatedTarget))closeSuggestions();});
+  // Keep touch/mouse clicks on suggestions from blurring the field before selection.
+  panel.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault();});
+  const initial=findCatalogProduct(product);
+  if(initial)applyProduct(initial,'',price!=='');
+  else if(String(product||'').trim())applyManual(String(product).trim(),price!=='');
+  else setRowUnit(tr,'KG','.sale-row-qty');
+  qtyInput.addEventListener('input',calcSaleTotal);
   priceInput.addEventListener('input',calcSaleTotal);
   calcSaleTotal();
+  if(focusCode)codeInput.focus();
 }
+document.addEventListener('pointerdown',event=>{
+  document.querySelectorAll('#saleRows tr').forEach(tr=>{
+    const picker=tr.querySelector('.sale-product-picker');
+    if(picker&&!picker.contains(event.target)&&tr.closeSaleSuggestions)tr.closeSaleSuggestions();
+  });
+});
 function calcSaleTotal(){
   let total=0;
   document.querySelectorAll('#saleRows tr').forEach(tr=>{
     const q=Number(tr.querySelector('.sale-row-qty').value||0);
     const p=Number(tr.querySelector('.sale-row-price').value||0);
-    const product=tr.querySelector('.sale-row-product').value.trim();
-    const sub=isPadrinoMode()?(product?visitLineCents(q,p)/100:0):q*p;
+    const product=saleRowResolved(tr);
+    const sub=product?(isPadrinoMode()?visitLineCents(q,p)/100:q*p):0;
     total+=sub;
-    tr.querySelector('.sale-row-sub').textContent=money(sub);
+    tr.querySelector('.sale-sub-value').textContent=money(sub);
   });
   if(isPadrinoMode())total=Math.round(total*100)/100;
   currentSaleTotal.textContent=money(total);
@@ -4109,7 +4303,7 @@ function visitLineCents(q,p){
 function autoVisitLineTotal(){
   let cents=0;
   document.querySelectorAll('#saleRows tr').forEach(tr=>{
-    if(!tr.querySelector('.sale-row-product').value.trim())return;
+    if(!saleRowResolved(tr))return;
     const q=Number(tr.querySelector('.sale-row-qty').value||0),p=Number(tr.querySelector('.sale-row-price').value||0);
     if(Number.isFinite(q)&&q>0&&Number.isFinite(p)&&p>=0)cents+=visitLineCents(q,p);
   });
@@ -4218,20 +4412,24 @@ async function visitTokenFor(payload){
 function collectAutomaticItems(){
   const items=[];
   for(const tr of document.querySelectorAll('#saleRows tr')){
+    const code=tr.querySelector('.sale-row-code').value.trim();
     const raw=tr.querySelector('.sale-row-product').value.trim();
     const qtyRaw=tr.querySelector('.sale-row-qty').value;
     const priceRaw=tr.querySelector('.sale-row-price').value;
-    if(!raw){
+    if(!raw&&!code){
       if(Number(priceRaw||0)!==0 || !['','0','1'].includes(String(qtyRaw)))throw Error('Hay una fila con cantidad o precio pero sin producto.');
       continue;
     }
-    const match=findCatalogProduct(raw);
-    if(/^#?\d+(?:\s*·|$)/.test(raw)&&!match)throw Error('No existe ese código en el catálogo.');
+    const resolved=saleRowResolved(tr);
+    if(!resolved){
+      if(code&&!saleProductByCode(code))throw Error('No existe el código '+code+' en el catálogo.');
+      throw Error('Selecciona el producto de las sugerencias o revisa su código: '+(raw||code));
+    }
     const qty=Number(qtyRaw),price=Number(priceRaw);
     if(qtyRaw===''||priceRaw===''||!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<0||
-      Math.abs(qty*1000-Math.round(qty*1000))>0.0001||Math.abs(price*100-Math.round(price*100))>0.0001)throw Error('Completa la cantidad y el precio de cada producto.');
-    if(unitOf(memoProp(match,'unit'))==='PZA'&&!Number.isInteger(qty))throw Error('Escribe piezas enteras para '+match.name);
-    items.push({product:memoProp(match,'name')||raw,qty,price});
+      Math.abs(qty*1000-Math.round(qty*1000))>0.0001||Math.abs(price*100-Math.round(price*100))>0.0001)throw Error('Completa la cantidad y el precio de '+resolved.name+'.');
+    if(resolved.unit==='PZA'&&!Number.isInteger(qty))throw Error('Escribe piezas enteras para '+resolved.name);
+    items.push({product:resolved.name,qty,price});
   }
   return items;
 }
@@ -4678,22 +4876,8 @@ async function saveSale(openWhatsAppAfterSave){
   }
 
   // PAGADO / PAGO PARCIAL / CRÉDITO: sí requieren productos.
-  const rows=[...document.querySelectorAll('#saleRows tr')];
-  const unknownCode=rows.find(tr=>{
-    const value=tr.querySelector('.sale-row-product').value.trim();
-    return /^#?\d+(?:\s*·|$)/.test(value) && !findCatalogProduct(value);
-  });
-  if(unknownCode)return alert('No existe ese código en el catálogo. Revisa el producto.');
-  const items=rows.map(tr=>{
-    const value=tr.querySelector('.sale-row-product').value.trim();
-    const match=findCatalogProduct(value);
-    return {
-      product:memoProp(match,'name')||value,
-      qty:Number(tr.querySelector('.sale-row-qty').value||0),
-      price:Number(tr.querySelector('.sale-row-price').value||0)
-    };
-  }).filter(i=>i.product&&i.qty>0&&i.price>=0);
-
+  let items;
+  try{items=collectAutomaticItems();}catch(e){return alert(e.message);}
   if(!items.length)return alert('Agrega por lo menos un producto con cantidad y precio.');
 
   const total=items.reduce((sum,i)=>sum+i.qty*i.price,0);
